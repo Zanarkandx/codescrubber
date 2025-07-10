@@ -242,7 +242,7 @@ export class TextSanitizer {
       let match;
       while ((match = pattern.exec(text)) !== null) {
         items.push({
-          value: match[1] || match[0],
+          value: match[0], // Always use full match for replacement like credentials
           type: 'name',
           startIndex: match.index,
           endIndex: match.index + match[0].length
