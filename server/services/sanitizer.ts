@@ -15,19 +15,17 @@ interface ReplacementMapping {
 
 export class TextSanitizer {
   private credentialPatterns = [
-    // Environment variable patterns - capture full assignment
-    /\b([A-Z_]+(?:PASSWORD|KEY|TOKEN|SECRET))\s*=\s*"([^"]+)"/g,
-    // Multi-line private keys
-    /PRIVATE_KEY\s*=\s*"""([^"]+(?:""[^"]|"[^"])*[^"]*)"""/g,
-    // Bearer tokens
-    /"Bearer\s+[A-Za-z0-9\-_\.]+"/g,
-    // API Keys with sk_ prefix
+    // Environment variable patterns - full line
+    /^([A-Z_]+(?:PASSWORD|KEY|TOKEN|SECRET))\s*=\s*"[^"]+"/gm,
+    // Multi-line private keys - complete block
+    /PRIVATE_KEY\s*=\s*"""[\s\S]*?"""/g,
+    // Bearer tokens in quotes
+    /"Bearer [A-Za-z0-9\-_\.]+"/g,
+    // API Keys with sk_ prefix in quotes
     /"sk_[A-Za-z0-9_]+"/g,
-    // Generic quoted secrets
-    /(?:api[_-]?key|secret|token|password)['":\s=]*"([^"]+)"/gi,
-    // Authorization header values
+    // Authorization header references
     /"Authorization":\s*[A-Z_]+/g,
-    // x-api-key header values  
+    // x-api-key header references
     /"x-api-key":\s*[A-Z_]+/g,
   ];
 
@@ -45,8 +43,8 @@ export class TextSanitizer {
   ];
 
   private ipPatterns = [
-    // IPv4 addresses
-    /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
+    // IPv4 addresses - more comprehensive
+    /\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b/g,
     // IPv6 addresses (simplified)
     /\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b/g,
   ];
@@ -98,11 +96,11 @@ export class TextSanitizer {
       detectedItems.push(...this.detectNames(text));
     }
 
-    // Sort by position (reverse order to maintain indices during replacement)
-    detectedItems.sort((a, b) => b.startIndex - a.startIndex);
-
-    // Remove duplicates and overlapping matches
+    // Remove duplicates first
     const uniqueItems = this.removeDuplicates(detectedItems);
+    
+    // Sort by position (reverse order to maintain indices during replacement)
+    uniqueItems.sort((a, b) => b.startIndex - a.startIndex);
 
     // Generate replacements and apply them
     const mappings: ReplacementMapping[] = [];
@@ -248,12 +246,16 @@ export class TextSanitizer {
 
   private removeDuplicates(items: DetectedItem[]): DetectedItem[] {
     const unique: DetectedItem[] = [];
-    const seen = new Set<string>();
     
     for (const item of items) {
-      const key = `${item.value}-${item.type}`;
-      if (!seen.has(key)) {
-        seen.add(key);
+      // Check if this item overlaps with any existing item
+      const overlaps = unique.some(existing => 
+        (item.startIndex >= existing.startIndex && item.startIndex < existing.endIndex) ||
+        (item.endIndex > existing.startIndex && item.endIndex <= existing.endIndex) ||
+        (item.startIndex <= existing.startIndex && item.endIndex >= existing.endIndex)
+      );
+      
+      if (!overlaps) {
         unique.push(item);
       }
     }
