@@ -338,7 +338,24 @@ export default function Home() {
             {mappings.length > 0 && (
               <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg">
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-slate-900 mb-3">Replacement Mappings</h3>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-medium text-slate-900">Replacement Mappings</h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => {
+                        const mappingText = mappings.map(m => `${m.original} → ${m.replacement}`).join('\n');
+                        navigator.clipboard.writeText(mappingText);
+                        toast({
+                          title: "Mappings copied",
+                          description: "Replacement mappings copied to clipboard"
+                        });
+                      }}
+                    >
+                      <Copy className="w-3 h-3 mr-1" />
+                      Copy
+                    </Button>
+                  </div>
                   <div className="space-y-2 max-h-32 overflow-y-auto">
                     {mappings.map((mapping, index) => (
                       <div key={index} className="flex justify-between items-center text-xs">

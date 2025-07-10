@@ -15,6 +15,8 @@ interface ReplacementMapping {
 
 export class TextSanitizer {
   private credentialPatterns = [
+    // Environment variable patterns (most specific first)
+    /\b([A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD))\s*[=:]\s*['"]*([A-Za-z0-9\-_!@#$%^&*]{6,})['"]*(?:\s|$)/g,
     // API Keys
     /(?:api[_-]?key|apikey)['":\s=]*['"]*([A-Za-z0-9\-_]{8,})['"]*(?:\s|$|,|})/gi,
     // Secret keys
@@ -31,8 +33,6 @@ export class TextSanitizer {
     /(?:stripe|sendgrid|aws|gcp|github|gitlab)[_-]?(?:secret|key|token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
     // Generic key patterns
     /(?:private[_-]?key|public[_-]?key|client[_-]?secret|refresh[_-]?token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
-    // Environment variable patterns
-    /\b([A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD))\s*[=:]\s*['"]*([A-Za-z0-9\-_!@#$%^&*]{6,})['"]*(?:\s|$|,|})/g,
   ];
 
   private serverPatterns = [
@@ -143,12 +143,24 @@ export class TextSanitizer {
     for (const pattern of this.credentialPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        items.push({
-          value: match[1] || match[0],
-          type: 'credential',
-          startIndex: match.index,
-          endIndex: match.index + match[0].length
-        });
+        // For environment variable pattern, capture the full assignment
+        if (pattern.source.includes('A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD)')) {
+          items.push({
+            value: match[0], // Full match including variable name
+            type: 'credential',
+            startIndex: match.index,
+            endIndex: match.index + match[0].length
+          });
+        } else {
+          // For other patterns, capture the value part
+          const value = match[1] || match[0];
+          items.push({
+            value: match[0], // Full match
+            type: 'credential',
+            startIndex: match.index,
+            endIndex: match.index + match[0].length
+          });
+        }
       }
     }
     
