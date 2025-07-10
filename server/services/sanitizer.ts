@@ -15,24 +15,20 @@ interface ReplacementMapping {
 
 export class TextSanitizer {
   private credentialPatterns = [
-    // Environment variable patterns (most specific first)
-    /\b([A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD))\s*[=:]\s*['"]*([A-Za-z0-9\-_!@#$%^&*]{6,})['"]*(?:\s|$)/g,
-    // API Keys
-    /(?:api[_-]?key|apikey)['":\s=]*['"]*([A-Za-z0-9\-_]{8,})['"]*(?:\s|$|,|})/gi,
-    // Secret keys
-    /(?:secret[_-]?key|secretkey)['":\s=]*['"]*([A-Za-z0-9\-_]{8,})['"]*(?:\s|$|,|})/gi,
-    // Passwords (including DB_PASSWORD)
-    /(?:password|pwd|pass|db_password|database_password)['":\s=]*['"]*([A-Za-z0-9!@#$%^&*\-_]{6,})['"]*(?:\s|$|,|})/gi,
-    // Access tokens
-    /(?:access[_-]?token|accesstoken|bearer[_-]?token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
-    // JWT tokens
-    /(?:jwt|token)['":\s=]*['"]*([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)['"]*(?:\s|$|,|})/gi,
-    // Database URLs
-    /(?:db_url|database_url)['":\s=]*['"]*([A-Za-z0-9\-_.:/@]+)['"]*(?:\s|$|,|})/gi,
-    // Common service keys
-    /(?:stripe|sendgrid|aws|gcp|github|gitlab)[_-]?(?:secret|key|token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
-    // Generic key patterns
-    /(?:private[_-]?key|public[_-]?key|client[_-]?secret|refresh[_-]?token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
+    // Environment variable patterns - capture full assignment
+    /\b([A-Z_]+(?:PASSWORD|KEY|TOKEN|SECRET))\s*=\s*"([^"]+)"/g,
+    // Multi-line private keys
+    /PRIVATE_KEY\s*=\s*"""([^"]+(?:""[^"]|"[^"])*[^"]*)"""/g,
+    // Bearer tokens
+    /"Bearer\s+[A-Za-z0-9\-_\.]+"/g,
+    // API Keys with sk_ prefix
+    /"sk_[A-Za-z0-9_]+"/g,
+    // Generic quoted secrets
+    /(?:api[_-]?key|secret|token|password)['":\s=]*"([^"]+)"/gi,
+    // Authorization header values
+    /"Authorization":\s*[A-Z_]+/g,
+    // x-api-key header values  
+    /"x-api-key":\s*[A-Z_]+/g,
   ];
 
   private serverPatterns = [
@@ -143,24 +139,12 @@ export class TextSanitizer {
     for (const pattern of this.credentialPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        // For environment variable pattern, capture the full assignment
-        if (pattern.source.includes('A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD)')) {
-          items.push({
-            value: match[0], // Full match including variable name
-            type: 'credential',
-            startIndex: match.index,
-            endIndex: match.index + match[0].length
-          });
-        } else {
-          // For other patterns, capture the value part
-          const value = match[1] || match[0];
-          items.push({
-            value: match[0], // Full match
-            type: 'credential',
-            startIndex: match.index,
-            endIndex: match.index + match[0].length
-          });
-        }
+        items.push({
+          value: match[0], // Always use full match for replacement
+          type: 'credential',
+          startIndex: match.index,
+          endIndex: match.index + match[0].length
+        });
       }
     }
     
