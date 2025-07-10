@@ -272,48 +272,53 @@ export class TextSanitizer {
     }
     
     const counter = this.replacementCounters.get(typeKey)!;
-    const suffix = this.generateSuffix(counter);
+    
+    // Handle different credential formats
+    if (item.type === 'credential') {
+      if (item.value.includes('=')) {
+        // Environment variable assignment
+        const varName = item.value.split('=')[0].trim();
+        return `${varName} = "credential_${counter}"`;
+      } else if (item.value.startsWith('"') && item.value.endsWith('"')) {
+        // Quoted value
+        return `"credential_${counter}"`;
+      } else {
+        // Reference to variable
+        return `CREDENTIAL_${counter}`;
+      }
+    }
     
     switch (style) {
       case 'descriptive':
-        return this.generateDescriptive(item.type, suffix);
+        return this.generateDescriptive(item.type, counter.toString());
       case 'generic':
         return `placeholder${counter}`;
       case 'redacted':
         return '[REDACTED]';
       default:
-        return this.generateDescriptive(item.type, suffix);
+        return this.generateDescriptive(item.type, counter.toString());
     }
   }
 
   private generateDescriptive(type: string, suffix: string): string {
     switch (type) {
       case 'credential':
-        return `api_key_${suffix}`;
+        return `credential_${suffix}`;
       case 'server':
-        return `server${this.replacementCounters.size}`;
+        return `server_${suffix}`;
       case 'ip':
-        return `ip_${this.replacementCounters.size}`;
+        return `ip_${suffix}`;
       case 'high_entropy':
         return `secret_${suffix}`;
       case 'name':
-        return `user_${this.replacementCounters.size}`;
+        return `user_${suffix}`;
       default:
         return `placeholder_${suffix}`;
     }
   }
 
   private generateSuffix(counter: number): string {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-    let num = counter;
-    
-    for (let i = 0; i < 6; i++) {
-      result += chars[num % chars.length];
-      num = Math.floor(num / chars.length);
-    }
-    
-    return result;
+    return counter.toString().padStart(2, '0');
   }
 
   private calculateStats(mappings: ReplacementMapping[]) {
