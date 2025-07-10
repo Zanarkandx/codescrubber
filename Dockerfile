@@ -27,7 +27,7 @@ RUN addgroup -g 1001 -S nodejs && \
 RUN chown -R nextjs:nodejs /app
 USER nextjs
 
-# Expose port
+# Expose port (app runs on 5000 internally)
 EXPOSE 5000
 
 # Set environment variable
