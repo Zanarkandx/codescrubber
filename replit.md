@@ -1,0 +1,109 @@
+# Text Sanitizer Application
+
+## Overview
+
+This is a full-stack web application designed to sanitize sensitive information from text input. The application identifies and replaces credentials, server names, IP addresses, and other sensitive data with placeholder values to help protect against data leaks. It's built with a React frontend and Express backend, following a security-first approach with zero data persistence.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **UI Framework**: Shadcn/UI components built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom CSS variables for theming
+- **State Management**: TanStack Query for server state management
+- **Routing**: Wouter for lightweight client-side routing
+- **Form Handling**: React Hook Form with Zod validation
+
+### Backend Architecture
+- **Runtime**: Node.js with Express server
+- **Language**: TypeScript with ES modules
+- **Database**: PostgreSQL with Drizzle ORM (configured but not actively used for core functionality)
+- **Database Provider**: Neon Database (serverless PostgreSQL)
+- **Session Management**: PostgreSQL sessions via connect-pg-simple
+- **API Design**: RESTful endpoints with structured request/response schemas
+
+### Key Design Decisions
+1. **Zero Persistence**: Core sanitization functionality operates entirely in memory - no sensitive data is stored
+2. **Shared Schema**: Common TypeScript types and Zod schemas shared between frontend and backend
+3. **Security-First**: Input validation, size limits, and structured error handling
+4. **Modular Architecture**: Clear separation between client, server, and shared code
+
+## Key Components
+
+### Core Sanitization Service (`server/services/sanitizer.ts`)
+- **Pattern-based Detection**: Uses regex patterns to identify various sensitive data types
+- **Consistent Replacement**: Maintains mapping within a single request for deterministic output
+- **Configurable Options**: Multiple detection modes and replacement styles
+- **Performance Tracking**: Measures and reports processing time
+
+### Frontend Components
+- **Home Page**: Main interface with input/output areas and configuration options
+- **UI Components**: Comprehensive set of reusable components from Shadcn/UI
+- **Form Controls**: Checkboxes, selects, and textareas for user configuration
+- **Statistics Display**: Real-time feedback on sanitization results
+
+### API Layer
+- **Request Validation**: Strict input validation using Zod schemas
+- **Error Handling**: Centralized error handling with appropriate HTTP status codes
+- **Type Safety**: End-to-end type safety from frontend to backend
+
+## Data Flow
+
+1. **User Input**: Text entered in frontend textarea component
+2. **Configuration**: User selects detection options and sensitivity levels
+3. **API Request**: Frontend sends structured request to `/api/sanitize` endpoint
+4. **Processing**: Backend sanitizer service analyzes text using pattern matching
+5. **Response**: Server returns sanitized text with statistics and replacement mappings
+6. **Display**: Frontend shows results with copy/download options and detailed statistics
+
+## External Dependencies
+
+### Frontend Dependencies
+- **React Ecosystem**: React, React DOM, React Router (Wouter)
+- **UI Libraries**: Radix UI components, Lucide React icons
+- **State Management**: TanStack Query for server state
+- **Form Handling**: React Hook Form with Hookform Resolvers
+- **Styling**: Tailwind CSS, Class Variance Authority
+- **Utilities**: clsx, date-fns, cmdk
+
+### Backend Dependencies
+- **Server Framework**: Express.js
+- **Database**: Drizzle ORM with PostgreSQL
+- **Database Provider**: Neon Database serverless
+- **Session Management**: connect-pg-simple
+- **Validation**: Zod for schema validation
+- **Development**: tsx for TypeScript execution
+
+### Build Tools
+- **Vite**: Frontend build tool with React plugin
+- **TypeScript**: Type checking and compilation
+- **ESBuild**: Backend bundling for production
+- **Tailwind CSS**: Styling with PostCSS
+
+## Deployment Strategy
+
+### Development Setup
+- **Dev Server**: Vite development server for frontend with HMR
+- **Backend Server**: tsx for running TypeScript server with auto-reload
+- **Database**: Drizzle Kit for schema management and migrations
+
+### Production Build
+- **Frontend**: Vite builds optimized static assets
+- **Backend**: ESBuild bundles server code with external dependencies
+- **Database**: Drizzle migrations for schema deployment
+
+### Environment Configuration
+- **Database URL**: Required environment variable for PostgreSQL connection
+- **Node Environment**: Different configurations for development/production
+- **Replit Integration**: Special handling for Replit environment with debugging tools
+
+### Security Considerations
+- **Input Sanitization**: Strict input validation and size limits
+- **Memory-only Processing**: No persistent storage of sensitive data
+- **Error Handling**: Structured error responses without data leakage
+- **CORS**: Properly configured cross-origin resource sharing
