@@ -296,16 +296,18 @@ export class TextSanitizer {
     
     const counter = this.replacementCounters.get(typeKey)!;
     
-    // Handle different credential formats
-    if (item.type === 'credential') {
+    // Handle different formats for both credentials and names
+    if (item.type === 'credential' || item.type === 'name') {
       const originalValue = item.value;
       
-      // Check if this is a password, secret, key, or token (should be redacted)
-      const shouldRedact = originalValue.toLowerCase().includes('password') || 
-                          originalValue.toLowerCase().includes('secret') || 
-                          originalValue.toLowerCase().includes('key') || 
-                          originalValue.toLowerCase().includes('token') ||
-                          originalValue.toLowerCase().includes('pass');
+      // For credentials, check if this should be redacted
+      const shouldRedact = item.type === 'credential' && (
+        originalValue.toLowerCase().includes('password') || 
+        originalValue.toLowerCase().includes('secret') || 
+        originalValue.toLowerCase().includes('key') || 
+        originalValue.toLowerCase().includes('token') ||
+        originalValue.toLowerCase().includes('pass')
+      );
       
       // Environment variable with equals
       if (originalValue.includes('=')) {
@@ -313,12 +315,14 @@ export class TextSanitizer {
         const varName = parts[0].trim();
         const value = parts[1].trim();
         
-        // Check if variable name indicates it should be redacted
-        const varShouldRedact = varName.toLowerCase().includes('password') ||
-                               varName.toLowerCase().includes('secret') ||
-                               varName.toLowerCase().includes('key') ||
-                               varName.toLowerCase().includes('token') ||
-                               varName.toLowerCase().includes('pass');
+        // Check if variable name indicates it should be redacted (for credentials)
+        const varShouldRedact = item.type === 'credential' && (
+          varName.toLowerCase().includes('password') ||
+          varName.toLowerCase().includes('secret') ||
+          varName.toLowerCase().includes('key') ||
+          varName.toLowerCase().includes('token') ||
+          varName.toLowerCase().includes('pass')
+        );
         
         if (varShouldRedact) {
           if (value.startsWith('"') && value.endsWith('"')) {
@@ -329,8 +333,14 @@ export class TextSanitizer {
             return `${varName}=***REDACTED***`;
           }
         } else {
-          // For usernames, use user naming
-          return `${varName}=user${counter}`;
+          // For names or non-sensitive credentials, use user naming
+          if (value.startsWith('"') && value.endsWith('"')) {
+            return `${varName}="user${counter}"`;
+          } else if (value.startsWith("'") && value.endsWith("'")) {
+            return `${varName}='user${counter}'`;
+          } else {
+            return `${varName}=user${counter}`;
+          }
         }
       }
       
@@ -340,11 +350,13 @@ export class TextSanitizer {
         const key = parts[0].trim();
         const keyName = key.replace(/"/g, '');
         
-        const keyShouldRedact = keyName.toLowerCase().includes('password') ||
-                               keyName.toLowerCase().includes('secret') ||
-                               keyName.toLowerCase().includes('key') ||
-                               keyName.toLowerCase().includes('token') ||
-                               keyName.toLowerCase().includes('pass');
+        const keyShouldRedact = item.type === 'credential' && (
+          keyName.toLowerCase().includes('password') ||
+          keyName.toLowerCase().includes('secret') ||
+          keyName.toLowerCase().includes('key') ||
+          keyName.toLowerCase().includes('token') ||
+          keyName.toLowerCase().includes('pass')
+        );
         
         if (keyShouldRedact) {
           return `${key}: "***REDACTED***"`;
@@ -358,11 +370,13 @@ export class TextSanitizer {
         const parts = originalValue.split('=');
         const varName = parts[0].trim();
         
-        const varShouldRedact = varName.toLowerCase().includes('password') ||
-                               varName.toLowerCase().includes('secret') ||
-                               varName.toLowerCase().includes('key') ||
-                               varName.toLowerCase().includes('token') ||
-                               varName.toLowerCase().includes('pass');
+        const varShouldRedact = item.type === 'credential' && (
+          varName.toLowerCase().includes('password') ||
+          varName.toLowerCase().includes('secret') ||
+          varName.toLowerCase().includes('key') ||
+          varName.toLowerCase().includes('token') ||
+          varName.toLowerCase().includes('pass')
+        );
         
         if (varShouldRedact) {
           return `${varName} = "***REDACTED***"`;
@@ -377,11 +391,13 @@ export class TextSanitizer {
         if (match) {
           const varName = match[1].trim();
           const value = match[2].trim();
-          const varShouldRedact = varName.toLowerCase().includes('password') ||
-                                 varName.toLowerCase().includes('secret') ||
-                                 varName.toLowerCase().includes('key') ||
-                                 varName.toLowerCase().includes('token') ||
-                                 varName.toLowerCase().includes('pass');
+          const varShouldRedact = item.type === 'credential' && (
+            varName.toLowerCase().includes('password') ||
+            varName.toLowerCase().includes('secret') ||
+            varName.toLowerCase().includes('key') ||
+            varName.toLowerCase().includes('token') ||
+            varName.toLowerCase().includes('pass')
+          );
           
           if (varShouldRedact) {
             if (value.startsWith('"') && value.endsWith('"')) {
