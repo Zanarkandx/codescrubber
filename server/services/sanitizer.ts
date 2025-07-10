@@ -15,18 +15,20 @@ interface ReplacementMapping {
 
 export class TextSanitizer {
   private credentialPatterns = [
-    // Environment variable patterns - full line
-    /^([A-Z_]+(?:PASSWORD|KEY|TOKEN|SECRET))\s*=\s*"[^"]+"/gm,
-    // Multi-line private keys - complete block
-    /PRIVATE_KEY\s*=\s*"""[\s\S]*?"""/g,
-    // Bearer tokens in quotes
-    /"Bearer [A-Za-z0-9\-_\.]+"/g,
-    // API Keys with sk_ prefix in quotes
-    /"sk_[A-Za-z0-9_]+"/g,
-    // Authorization header references
-    /"Authorization":\s*[A-Z_]+/g,
-    // x-api-key header references
-    /"x-api-key":\s*[A-Z_]+/g,
+    // Environment variables with equals (no quotes)
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
+    // Environment variables with double quotes
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
+    // Environment variables with single quotes
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
+    // Export statements
+    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
+    // JSON key-value pairs for credentials
+    /"(username|password|user)"\s*:\s*"([^"]+)"/g,
+    // Python variable assignments for credentials
+    /^(\w*(?:password|key|token|secret|username)\w*)\s*=\s*"([^"]+)"/gm,
+    // Multi-line private keys
+    /PRIVATE_KEY\s*=\s*'''[\s\S]*?'''/g,
   ];
 
   private serverPatterns = [
@@ -275,28 +277,67 @@ export class TextSanitizer {
     
     // Handle different credential formats
     if (item.type === 'credential') {
-      if (item.value.includes('=')) {
-        // Environment variable assignment
-        const varName = item.value.split('=')[0].trim();
-        return `${varName} = "credential_${counter}"`;
-      } else if (item.value.startsWith('"') && item.value.endsWith('"')) {
-        // Quoted value
-        return `"credential_${counter}"`;
-      } else {
-        // Reference to variable
-        return `CREDENTIAL_${counter}`;
+      const originalValue = item.value;
+      
+      // Environment variable with equals
+      if (originalValue.includes('=')) {
+        const parts = originalValue.split('=');
+        const varName = parts[0].trim();
+        const value = parts[1].trim();
+        
+        if (value.startsWith('"') && value.endsWith('"')) {
+          return `${varName}="credential_${counter.toString().padStart(2, '0')}"`;
+        } else if (value.startsWith("'") && value.endsWith("'")) {
+          return `${varName}='credential_${counter.toString().padStart(2, '0')}'`;
+        } else {
+          return `${varName}=credential_${counter.toString().padStart(2, '0')}`;
+        }
       }
+      
+      // JSON key-value pair
+      if (originalValue.includes(':')) {
+        const parts = originalValue.split(':');
+        const key = parts[0].trim();
+        return `${key}: "credential_${counter.toString().padStart(2, '0')}"`;
+      }
+      
+      // Python assignment
+      if (originalValue.includes('=') && !originalValue.startsWith('export')) {
+        const parts = originalValue.split('=');
+        const varName = parts[0].trim();
+        return `${varName} = "credential_${counter.toString().padStart(2, '0')}"`;
+      }
+      
+      // Export statement
+      if (originalValue.startsWith('export')) {
+        const match = originalValue.match(/export\s+([^=]+)=(.+)/);
+        if (match) {
+          return `export ${match[1]}='credential_${counter.toString().padStart(2, '0')}'`;
+        }
+      }
+      
+      // Multi-line private key
+      if (originalValue.includes('PRIVATE_KEY')) {
+        return `PRIVATE_KEY = '''
+-----BEGIN PRIVATE KEY-----
+credential_${counter.toString().padStart(2, '0')}
+-----END PRIVATE KEY-----
+'''`;
+      }
+      
+      // Default fallback
+      return `credential_${counter.toString().padStart(2, '0')}`;
     }
     
     switch (style) {
       case 'descriptive':
-        return this.generateDescriptive(item.type, counter.toString());
+        return this.generateDescriptive(item.type, counter.toString().padStart(2, '0'));
       case 'generic':
         return `placeholder${counter}`;
       case 'redacted':
         return '[REDACTED]';
       default:
-        return this.generateDescriptive(item.type, counter.toString());
+        return this.generateDescriptive(item.type, counter.toString().padStart(2, '0'));
     }
   }
 
