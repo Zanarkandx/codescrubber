@@ -56,6 +56,8 @@ export class TextSanitizer {
   ];
 
   private namePatterns = [
+    // Simple key:value pairs (like "name:john")
+    /^(name|author|created_by|contact|username|owner|admin|first_name|last_name|full_name|display_name)\s*:\s*([A-Za-z0-9\s\-_.]+)$/gmi,
     // Environment variables for names
     /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*"([^"]+)"/gmi,
     /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*'([^']+)'/gmi,
@@ -344,10 +346,11 @@ export class TextSanitizer {
         }
       }
       
-      // JSON key-value pair
+      // JSON key-value pair or simple colon format
       if (originalValue.includes(':')) {
         const parts = originalValue.split(':');
         const key = parts[0].trim();
+        const value = parts[1].trim();
         const keyName = key.replace(/"/g, '');
         
         const keyShouldRedact = item.type === 'credential' && (
@@ -359,9 +362,21 @@ export class TextSanitizer {
         );
         
         if (keyShouldRedact) {
-          return `${key}: "***REDACTED***"`;
+          // For JSON format with quotes
+          if (key.startsWith('"') && key.endsWith('"')) {
+            return `${key}: "***REDACTED***"`;
+          } else {
+            // For simple format like "name:john"
+            return `${key}:***REDACTED***`;
+          }
         } else {
-          return `${key}: "user${counter}"`;
+          // For JSON format with quotes  
+          if (key.startsWith('"') && key.endsWith('"')) {
+            return `${key}: "user${counter}"`;
+          } else {
+            // For simple format like "name:john"
+            return `${key}:user${counter}`;
+          }
         }
       }
       
