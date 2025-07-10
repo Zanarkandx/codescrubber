@@ -37,12 +37,12 @@ This guide explains how to deploy the SecureClean text sanitization application 
 
 1. **Build the Docker image**
    ```bash
-   docker build -t securable-clean .
+   docker build -t secure-clean .
    ```
 
 2. **Run the container**
    ```bash
-   docker run -d -p 5000:5000 --name securable-clean-app securable-clean
+   docker run -d -p 5000:5000 --name secure-clean-app secure-clean
    ```
 
 3. **Access the application**
@@ -50,8 +50,8 @@ This guide explains how to deploy the SecureClean text sanitization application 
 
 4. **Stop the container**
    ```bash
-   docker stop securable-clean-app
-   docker rm securable-clean-app
+   docker stop secure-clean-app
+   docker rm secure-clean-app
    ```
 
 ## Configuration Options
