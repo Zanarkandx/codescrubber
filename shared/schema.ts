@@ -9,6 +9,7 @@ export const sanitizeRequestSchema = z.object({
     detectIPs: z.boolean().default(true),
     detectHighEntropy: z.boolean().default(true),
     detectNames: z.boolean().default(true),
+    enableAdvancedNameDetection: z.boolean().default(false), // Future NLP-based name detection with spaCy
     outputFormat: z.enum(['plain', 'json', 'diff']).default('plain'),
     replacementStyle: z.enum(['descriptive', 'generic', 'redacted']).default('descriptive'),
     sensitivityLevel: z.enum(['conservative', 'balanced', 'aggressive']).default('balanced')

@@ -56,15 +56,25 @@ export class TextSanitizer {
   ];
 
   private namePatterns = [
-    // Common first names in various formats
+    // Environment variables for names
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*"([^"]+)"/gmi,
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*'([^']+)'/gmi,
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
+    // JSON key-value pairs for names
+    /"(name|author|created_by|contact|username|owner|admin|first_name|last_name|full_name|display_name)"\s*:\s*"([^"]+)"/gi,
+    // Python variable assignments for names
+    /^(\w*(?:name|author|created_by|contact|username|owner|admin)\w*)\s*=\s*"([^"]+)"/gmi,
+    // Export statements for names
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*'([^']+)'/gmi,
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*"([^"]+)"/gmi,
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
+    // Email addresses that might contain names
+    /\b[A-Za-z]+\.[A-Za-z]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    // Legacy patterns for backwards compatibility
     /(?:first[_-]?name|firstname)['":\s=]*['"]*([A-Za-z]{2,20})['"]*(?:\s|$|,|})/gi,
-    // Last names
     /(?:last[_-]?name|lastname|surname)['":\s=]*['"]*([A-Za-z]{2,30})['"]*(?:\s|$|,|})/gi,
-    // Full name patterns
     /(?:full[_-]?name|fullname|name)['":\s=]*['"]*([A-Za-z\s]{3,50})['"]*(?:\s|$|,|})/gi,
-    // User names
     /(?:user[_-]?name|username)['":\s=]*['"]*([A-Za-z0-9\-_.]{3,30})['"]*(?:\s|$|,|})/gi,
-    // Display names
     /(?:display[_-]?name|displayname)['":\s=]*['"]*([A-Za-z0-9\s\-_.]{3,50})['"]*(?:\s|$|,|})/gi,
   ];
 
@@ -100,6 +110,13 @@ export class TextSanitizer {
     // Detect names
     if (request.options.detectNames) {
       detectedItems.push(...this.detectNames(text));
+      
+      // Future: Add NLP-based name detection when enableAdvancedNameDetection is true
+      if (request.options.enableAdvancedNameDetection) {
+        // TODO: Implement spaCy-based name detection in future release
+        // This would use natural language processing to identify personal names
+        // beyond simple pattern matching (e.g., "John Smith worked on this project")
+      }
     }
 
     // Remove duplicates first
@@ -359,6 +376,7 @@ export class TextSanitizer {
         const match = originalValue.match(/export\s+([^=]+)=(.+)/);
         if (match) {
           const varName = match[1].trim();
+          const value = match[2].trim();
           const varShouldRedact = varName.toLowerCase().includes('password') ||
                                  varName.toLowerCase().includes('secret') ||
                                  varName.toLowerCase().includes('key') ||
@@ -366,9 +384,21 @@ export class TextSanitizer {
                                  varName.toLowerCase().includes('pass');
           
           if (varShouldRedact) {
-            return `export ${varName}=***REDACTED***`;
+            if (value.startsWith('"') && value.endsWith('"')) {
+              return `export ${varName}="***REDACTED***"`;
+            } else if (value.startsWith("'") && value.endsWith("'")) {
+              return `export ${varName}='***REDACTED***'`;
+            } else {
+              return `export ${varName}=***REDACTED***`;
+            }
           } else {
-            return `export ${varName}=user${counter}`;
+            if (value.startsWith('"') && value.endsWith('"')) {
+              return `export ${varName}="user${counter}"`;
+            } else if (value.startsWith("'") && value.endsWith("'")) {
+              return `export ${varName}='user${counter}'`;
+            } else {
+              return `export ${varName}=user${counter}`;
+            }
           }
         }
       }

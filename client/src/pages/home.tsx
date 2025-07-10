@@ -296,6 +296,20 @@ export default function Home() {
                       Names & Usernames
                     </Label>
                   </div>
+                  {options.detectNames && (
+                    <div className="ml-6 flex items-center space-x-2">
+                      <Checkbox
+                        id="advanced-names"
+                        checked={options.enableAdvancedNameDetection}
+                        onCheckedChange={(checked) => 
+                          setOptions({...options, enableAdvancedNameDetection: checked as boolean})
+                        }
+                      />
+                      <Label htmlFor="advanced-names" className="text-sm text-slate-600">
+                        Advanced NLP Detection (Future Release)
+                      </Label>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
