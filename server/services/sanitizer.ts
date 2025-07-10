@@ -16,17 +16,23 @@ interface ReplacementMapping {
 export class TextSanitizer {
   private credentialPatterns = [
     // API Keys
-    /(?:api[_-]?key|apikey)['":\s=]*['"]*([A-Za-z0-9\-_]{20,})['"]*(?:\s|$|,|})/gi,
+    /(?:api[_-]?key|apikey)['":\s=]*['"]*([A-Za-z0-9\-_]{8,})['"]*(?:\s|$|,|})/gi,
     // Secret keys
-    /(?:secret[_-]?key|secretkey)['":\s=]*['"]*([A-Za-z0-9\-_]{20,})['"]*(?:\s|$|,|})/gi,
-    // Passwords
-    /(?:password|pwd|pass)['":\s=]*['"]*([A-Za-z0-9!@#$%^&*\-_]{8,})['"]*(?:\s|$|,|})/gi,
+    /(?:secret[_-]?key|secretkey)['":\s=]*['"]*([A-Za-z0-9\-_]{8,})['"]*(?:\s|$|,|})/gi,
+    // Passwords (including DB_PASSWORD)
+    /(?:password|pwd|pass|db_password|database_password)['":\s=]*['"]*([A-Za-z0-9!@#$%^&*\-_]{6,})['"]*(?:\s|$|,|})/gi,
+    // Access tokens
+    /(?:access[_-]?token|accesstoken|bearer[_-]?token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
     // JWT tokens
     /(?:jwt|token)['":\s=]*['"]*([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)['"]*(?:\s|$|,|})/gi,
     // Database URLs
     /(?:db_url|database_url)['":\s=]*['"]*([A-Za-z0-9\-_.:/@]+)['"]*(?:\s|$|,|})/gi,
     // Common service keys
-    /(?:stripe|sendgrid|aws|gcp)[_-]?(?:secret|key|token)['":\s=]*['"]*([A-Za-z0-9\-_]{20,})['"]*(?:\s|$|,|})/gi,
+    /(?:stripe|sendgrid|aws|gcp|github|gitlab)[_-]?(?:secret|key|token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
+    // Generic key patterns
+    /(?:private[_-]?key|public[_-]?key|client[_-]?secret|refresh[_-]?token)['":\s=]*['"]*([A-Za-z0-9\-_]{10,})['"]*(?:\s|$|,|})/gi,
+    // Environment variable patterns
+    /\b([A-Z_]+(?:KEY|TOKEN|SECRET|PASSWORD))\s*[=:]\s*['"]*([A-Za-z0-9\-_!@#$%^&*]{6,})['"]*(?:\s|$|,|})/g,
   ];
 
   private serverPatterns = [
