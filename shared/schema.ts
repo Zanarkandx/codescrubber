@@ -8,6 +8,7 @@ export const sanitizeRequestSchema = z.object({
     detectServers: z.boolean().default(true),
     detectIPs: z.boolean().default(true),
     detectHighEntropy: z.boolean().default(true),
+    detectNames: z.boolean().default(true),
     outputFormat: z.enum(['plain', 'json', 'diff']).default('plain'),
     replacementStyle: z.enum(['descriptive', 'generic', 'redacted']).default('descriptive'),
     sensitivityLevel: z.enum(['conservative', 'balanced', 'aggressive']).default('balanced')
@@ -21,12 +22,13 @@ export const sanitizeResponseSchema = z.object({
     credentials: z.number(),
     servers: z.number(),
     ips: z.number(),
+    names: z.number(),
     totalReplacements: z.number()
   }),
   mappings: z.array(z.object({
     original: z.string(),
     replacement: z.string(),
-    type: z.enum(['credential', 'server', 'ip', 'high_entropy'])
+    type: z.enum(['credential', 'server', 'ip', 'high_entropy', 'name'])
   })),
   processingTimeMs: z.number()
 });

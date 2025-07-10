@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle } from "lucide-react";
+import { Shield, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle, User } from "lucide-react";
 import { sanitizeText, defaultSanitizeOptions } from "@/lib/sanitization";
 import { SanitizeRequest, SanitizeResponse } from "@shared/schema";
 
@@ -15,7 +15,7 @@ export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
   const [options, setOptions] = useState(defaultSanitizeOptions);
-  const [stats, setStats] = useState({ credentials: 0, servers: 0, ips: 0, totalReplacements: 0 });
+  const [stats, setStats] = useState({ credentials: 0, servers: 0, ips: 0, names: 0, totalReplacements: 0 });
   const [mappings, setMappings] = useState<SanitizeResponse['mappings']>([]);
   const [processingTime, setProcessingTime] = useState(0);
   const { toast } = useToast();
@@ -105,19 +105,25 @@ export default function Home() {
   const handleClear = () => {
     setInputText("");
     setOutputText("");
-    setStats({ credentials: 0, servers: 0, ips: 0, totalReplacements: 0 });
+    setStats({ credentials: 0, servers: 0, ips: 0, names: 0, totalReplacements: 0 });
     setMappings([]);
     setProcessingTime(0);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-30">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-100/20 to-indigo-100/20"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.8)_1px,transparent_0)] bg-[length:20px_20px]"></div>
+      </div>
+      
       {/* Header */}
-      <header className="bg-white border-b border-slate-200 shadow-sm">
+      <header className="relative bg-white/80 backdrop-blur-sm border-b border-slate-200/50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
-              <div className="flex items-center justify-center w-10 h-10 bg-primary rounded-lg">
+              <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg shadow-lg">
                 <Shield className="text-white text-lg" />
               </div>
               <div>
@@ -135,46 +141,60 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Stats Cards */}
-        <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card>
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg hover:shadow-xl transition-all duration-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-slate-600">Credentials Detected</p>
                   <p className="text-2xl font-semibold text-slate-900">{stats.credentials}</p>
                 </div>
-                <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-                  <Key className="text-amber-600" />
+                <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-orange-500 rounded-lg flex items-center justify-center shadow-md">
+                  <Key className="text-white w-5 h-5" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg hover:shadow-xl transition-all duration-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-slate-600">Servers Found</p>
                   <p className="text-2xl font-semibold text-slate-900">{stats.servers}</p>
                 </div>
-                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Server className="text-blue-600" />
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center shadow-md">
+                  <Server className="text-white w-5 h-5" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg hover:shadow-xl transition-all duration-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-slate-600">IP Addresses</p>
                   <p className="text-2xl font-semibold text-slate-900">{stats.ips}</p>
                 </div>
-                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                  <Network className="text-green-600" />
+                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center shadow-md">
+                  <Network className="text-white w-5 h-5" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg hover:shadow-xl transition-all duration-200">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-slate-600">Names Found</p>
+                  <p className="text-2xl font-semibold text-slate-900">{stats.names}</p>
+                </div>
+                <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-md">
+                  <User className="text-white w-5 h-5" />
                 </div>
               </div>
             </CardContent>
@@ -212,7 +232,7 @@ export default function Home() {
             </div>
 
             {/* Detection Options */}
-            <Card>
+            <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg">
               <CardContent className="p-4">
                 <h3 className="text-sm font-medium text-slate-900 mb-3">Detection Settings</h3>
                 <div className="space-y-2">
@@ -264,6 +284,18 @@ export default function Home() {
                       High-Entropy Strings
                     </Label>
                   </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="detect-names"
+                      checked={options.detectNames}
+                      onCheckedChange={(checked) => 
+                        setOptions({...options, detectNames: checked as boolean})
+                      }
+                    />
+                    <Label htmlFor="detect-names" className="text-sm text-slate-700">
+                      Names & Usernames
+                    </Label>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -271,7 +303,7 @@ export default function Home() {
             <Button 
               onClick={handleSanitize} 
               disabled={sanitizeMutation.isPending}
-              className="w-full"
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
             >
               <Shield className="w-4 h-4 mr-2" />
               {sanitizeMutation.isPending ? "Processing..." : "Sanitize Text"}
@@ -304,7 +336,7 @@ export default function Home() {
 
             {/* Replacement Mappings */}
             {mappings.length > 0 && (
-              <Card>
+              <Card className="bg-white/60 backdrop-blur-sm border-slate-200/50 shadow-lg">
                 <CardContent className="p-4">
                   <h3 className="text-sm font-medium text-slate-900 mb-3">Replacement Mappings</h3>
                   <div className="space-y-2 max-h-32 overflow-y-auto">
@@ -326,7 +358,7 @@ export default function Home() {
 
             {/* Processing Status */}
             {outputText && (
-              <Card className="border-green-200 bg-green-50">
+              <Card className="border-green-200 bg-green-50/60 backdrop-blur-sm shadow-lg">
                 <CardContent className="p-4">
                   <div className="flex items-center space-x-2">
                     <CheckCircle className="w-5 h-5 text-green-600" />

@@ -11,6 +11,7 @@ export const defaultSanitizeOptions = {
   detectServers: true,
   detectIPs: true,
   detectHighEntropy: true,
+  detectNames: true,
   outputFormat: 'plain' as const,
   replacementStyle: 'descriptive' as const,
   sensitivityLevel: 'balanced' as const,

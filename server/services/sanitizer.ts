@@ -2,7 +2,7 @@ import { SanitizeRequest, SanitizeResponse } from "@shared/schema";
 
 interface DetectedItem {
   value: string;
-  type: 'credential' | 'server' | 'ip' | 'high_entropy';
+  type: 'credential' | 'server' | 'ip' | 'high_entropy' | 'name';
   startIndex: number;
   endIndex: number;
 }
@@ -10,7 +10,7 @@ interface DetectedItem {
 interface ReplacementMapping {
   original: string;
   replacement: string;
-  type: 'credential' | 'server' | 'ip' | 'high_entropy';
+  type: 'credential' | 'server' | 'ip' | 'high_entropy' | 'name';
 }
 
 export class TextSanitizer {
@@ -49,6 +49,19 @@ export class TextSanitizer {
     /\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b/g,
   ];
 
+  private namePatterns = [
+    // Common first names in various formats
+    /(?:first[_-]?name|firstname)['":\s=]*['"]*([A-Za-z]{2,20})['"]*(?:\s|$|,|})/gi,
+    // Last names
+    /(?:last[_-]?name|lastname|surname)['":\s=]*['"]*([A-Za-z]{2,30})['"]*(?:\s|$|,|})/gi,
+    // Full name patterns
+    /(?:full[_-]?name|fullname|name)['":\s=]*['"]*([A-Za-z\s]{3,50})['"]*(?:\s|$|,|})/gi,
+    // User names
+    /(?:user[_-]?name|username)['":\s=]*['"]*([A-Za-z0-9\-_.]{3,30})['"]*(?:\s|$|,|})/gi,
+    // Display names
+    /(?:display[_-]?name|displayname)['":\s=]*['"]*([A-Za-z0-9\s\-_.]{3,50})['"]*(?:\s|$|,|})/gi,
+  ];
+
   private replacementCounters: Map<string, number> = new Map();
 
   sanitize(request: SanitizeRequest): SanitizeResponse {
@@ -76,6 +89,11 @@ export class TextSanitizer {
     // Detect high entropy strings
     if (request.options.detectHighEntropy) {
       detectedItems.push(...this.detectHighEntropy(text, request.options.sensitivityLevel));
+    }
+
+    // Detect names
+    if (request.options.detectNames) {
+      detectedItems.push(...this.detectNames(text));
     }
 
     // Sort by position (reverse order to maintain indices during replacement)
@@ -192,6 +210,24 @@ export class TextSanitizer {
     return items;
   }
 
+  private detectNames(text: string): DetectedItem[] {
+    const items: DetectedItem[] = [];
+    
+    for (const pattern of this.namePatterns) {
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        items.push({
+          value: match[1] || match[0],
+          type: 'name',
+          startIndex: match.index,
+          endIndex: match.index + match[0].length
+        });
+      }
+    }
+    
+    return items;
+  }
+
   private calculateEntropy(str: string): number {
     const freqMap: Map<string, number> = new Map();
     
@@ -256,6 +292,8 @@ export class TextSanitizer {
         return `ip_${this.replacementCounters.size}`;
       case 'high_entropy':
         return `secret_${suffix}`;
+      case 'name':
+        return `user_${this.replacementCounters.size}`;
       default:
         return `placeholder_${suffix}`;
     }
@@ -279,6 +317,7 @@ export class TextSanitizer {
       credentials: 0,
       servers: 0,
       ips: 0,
+      names: 0,
       totalReplacements: mappings.length
     };
 
@@ -293,6 +332,9 @@ export class TextSanitizer {
           break;
         case 'ip':
           stats.ips++;
+          break;
+        case 'name':
+          stats.names++;
           break;
       }
     }
