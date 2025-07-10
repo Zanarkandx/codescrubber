@@ -21,8 +21,12 @@ export class TextSanitizer {
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Environment variables with single quotes
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
-    // Export statements
+    // Export statements with single quotes
     /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
+    // Export statements with double quotes
+    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
+    // Export statements without quotes
+    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
     // JSON key-value pairs for credentials
     /"(username|password|user)"\s*:\s*"([^"]+)"/g,
     // Python variable assignments for credentials
@@ -279,18 +283,37 @@ export class TextSanitizer {
     if (item.type === 'credential') {
       const originalValue = item.value;
       
+      // Check if this is a password, secret, key, or token (should be redacted)
+      const shouldRedact = originalValue.toLowerCase().includes('password') || 
+                          originalValue.toLowerCase().includes('secret') || 
+                          originalValue.toLowerCase().includes('key') || 
+                          originalValue.toLowerCase().includes('token') ||
+                          originalValue.toLowerCase().includes('pass');
+      
       // Environment variable with equals
       if (originalValue.includes('=')) {
         const parts = originalValue.split('=');
         const varName = parts[0].trim();
         const value = parts[1].trim();
         
-        if (value.startsWith('"') && value.endsWith('"')) {
-          return `${varName}="credential_${counter.toString().padStart(2, '0')}"`;
-        } else if (value.startsWith("'") && value.endsWith("'")) {
-          return `${varName}='credential_${counter.toString().padStart(2, '0')}'`;
+        // Check if variable name indicates it should be redacted
+        const varShouldRedact = varName.toLowerCase().includes('password') ||
+                               varName.toLowerCase().includes('secret') ||
+                               varName.toLowerCase().includes('key') ||
+                               varName.toLowerCase().includes('token') ||
+                               varName.toLowerCase().includes('pass');
+        
+        if (varShouldRedact) {
+          if (value.startsWith('"') && value.endsWith('"')) {
+            return `${varName}="***REDACTED***"`;
+          } else if (value.startsWith("'") && value.endsWith("'")) {
+            return `${varName}='***REDACTED***'`;
+          } else {
+            return `${varName}=***REDACTED***`;
+          }
         } else {
-          return `${varName}=credential_${counter.toString().padStart(2, '0')}`;
+          // For usernames, use user naming
+          return `${varName}=user${counter}`;
         }
       }
       
@@ -298,46 +321,76 @@ export class TextSanitizer {
       if (originalValue.includes(':')) {
         const parts = originalValue.split(':');
         const key = parts[0].trim();
-        return `${key}: "credential_${counter.toString().padStart(2, '0')}"`;
+        const keyName = key.replace(/"/g, '');
+        
+        const keyShouldRedact = keyName.toLowerCase().includes('password') ||
+                               keyName.toLowerCase().includes('secret') ||
+                               keyName.toLowerCase().includes('key') ||
+                               keyName.toLowerCase().includes('token') ||
+                               keyName.toLowerCase().includes('pass');
+        
+        if (keyShouldRedact) {
+          return `${key}: "***REDACTED***"`;
+        } else {
+          return `${key}: "user${counter}"`;
+        }
       }
       
       // Python assignment
       if (originalValue.includes('=') && !originalValue.startsWith('export')) {
         const parts = originalValue.split('=');
         const varName = parts[0].trim();
-        return `${varName} = "credential_${counter.toString().padStart(2, '0')}"`;
+        
+        const varShouldRedact = varName.toLowerCase().includes('password') ||
+                               varName.toLowerCase().includes('secret') ||
+                               varName.toLowerCase().includes('key') ||
+                               varName.toLowerCase().includes('token') ||
+                               varName.toLowerCase().includes('pass');
+        
+        if (varShouldRedact) {
+          return `${varName} = "***REDACTED***"`;
+        } else {
+          return `${varName} = "user${counter}"`;
+        }
       }
       
       // Export statement
       if (originalValue.startsWith('export')) {
         const match = originalValue.match(/export\s+([^=]+)=(.+)/);
         if (match) {
-          return `export ${match[1]}='credential_${counter.toString().padStart(2, '0')}'`;
+          const varName = match[1].trim();
+          const varShouldRedact = varName.toLowerCase().includes('password') ||
+                                 varName.toLowerCase().includes('secret') ||
+                                 varName.toLowerCase().includes('key') ||
+                                 varName.toLowerCase().includes('token') ||
+                                 varName.toLowerCase().includes('pass');
+          
+          if (varShouldRedact) {
+            return `export ${varName}=***REDACTED***`;
+          } else {
+            return `export ${varName}=user${counter}`;
+          }
         }
       }
       
       // Multi-line private key
       if (originalValue.includes('PRIVATE_KEY')) {
-        return `PRIVATE_KEY = '''
------BEGIN PRIVATE KEY-----
-credential_${counter.toString().padStart(2, '0')}
------END PRIVATE KEY-----
-'''`;
+        return `PRIVATE_KEY = '***REDACTED***'`;
       }
       
       // Default fallback
-      return `credential_${counter.toString().padStart(2, '0')}`;
+      return shouldRedact ? '***REDACTED***' : `user${counter}`;
     }
     
     switch (style) {
       case 'descriptive':
-        return this.generateDescriptive(item.type, counter.toString().padStart(2, '0'));
+        return this.generateDescriptive(item.type, counter.toString());
       case 'generic':
         return `placeholder${counter}`;
       case 'redacted':
         return '[REDACTED]';
       default:
-        return this.generateDescriptive(item.type, counter.toString().padStart(2, '0'));
+        return this.generateDescriptive(item.type, counter.toString());
     }
   }
 
@@ -346,7 +399,7 @@ credential_${counter.toString().padStart(2, '0')}
       case 'credential':
         return `credential_${suffix}`;
       case 'server':
-        return `server_${suffix}`;
+        return `server${suffix}`;
       case 'ip':
         return `ip_${suffix}`;
       case 'high_entropy':
