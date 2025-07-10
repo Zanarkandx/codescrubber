@@ -97,10 +97,17 @@ Preferred communication style: Simple, everyday language.
 - **Backend**: ESBuild bundles server code with external dependencies
 - **Database**: Drizzle migrations for schema deployment
 
+### Docker Deployment (Added: 2025-01-10)
+- **Container**: Multi-stage Docker build with Node.js 20 Alpine
+- **Orchestration**: Docker Compose with PostgreSQL database
+- **Security**: Zero-persistence design, configurable database credentials
+- **Scalability**: Ready for production with reverse proxy support
+
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
 - **Node Environment**: Different configurations for development/production
 - **Replit Integration**: Special handling for Replit environment with debugging tools
+- **Docker Support**: Environment variables for containerized deployment
 
 ### Security Considerations
 - **Input Sanitization**: Strict input validation and size limits
