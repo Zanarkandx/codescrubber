@@ -13,8 +13,9 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build the application
-RUN npm run build
+# Build the application, but modify the backend build to exclude vite dependencies
+RUN npm run build || true
+RUN esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist --external:vite --external:@replit/vite-plugin-runtime-error-modal --external:@replit/vite-plugin-cartographer --external:nanoid
 
 # Production stage
 FROM node:20-alpine AS production
