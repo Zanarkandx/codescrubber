@@ -1,5 +1,5 @@
-# Use Node.js 20 Alpine as base image
-FROM node:20-alpine
+# Multi-stage build for optimized production image
+FROM node:20-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -7,17 +7,32 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install all dependencies (we need some dev dependencies for runtime)
+# Install all dependencies
 RUN npm ci
 
 # Copy source code
 COPY . .
 
-# Build frontend only
+# Build the application
 RUN npm run build
 
-# Create a simple start script that doesn't use the bundled backend
-RUN echo '#!/bin/sh\nNODE_ENV=production exec tsx server/index.ts' > start.sh && chmod +x start.sh
+# Production stage
+FROM node:20-alpine AS production
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install production dependencies
+RUN npm ci --only=production && npm cache clean --force
+
+# Copy built application from builder stage
+COPY --from=builder /app/dist ./dist
+
+# Copy necessary runtime files
+COPY shared ./shared
 
 # Create a non-root user
 RUN addgroup -g 1001 -S nodejs && \
@@ -33,5 +48,5 @@ EXPOSE 5000
 # Set environment variable
 ENV NODE_ENV=production
 
-# Start the application using tsx directly
-CMD ["./start.sh"]
+# Start the application
+CMD ["npm", "start"]
