@@ -16,6 +16,9 @@ COPY . .
 # Build the application (frontend only since we'll run server with tsx)
 RUN npm run build
 
+# Create the correct directory structure for static files
+RUN mkdir -p server && cp -r dist/public server/public
+
 # Create a non-root user
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nextjs -u 1001
