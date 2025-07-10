@@ -22,11 +22,11 @@ export class TextSanitizer {
     // Environment variables with single quotes
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
     // Export statements with single quotes
-    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
+    /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*'([^']+)'/gmi,
     // Export statements with double quotes
-    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
+    /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*"([^"]+)"/gmi,
     // Export statements without quotes
-    /export\s+([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
+    /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
     // JSON key-value pairs for credentials
     /"(username|password|user)"\s*:\s*"([^"]+)"/g,
     // Python variable assignments for credentials
