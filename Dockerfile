@@ -30,10 +30,8 @@ RUN npm ci --only=production && npm cache clean --force
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/client/dist ./client/dist
 
-# Copy necessary runtime files
-COPY server ./server
+# Copy necessary runtime files that aren't bundled
 COPY shared ./shared
 
 # Create a non-root user
