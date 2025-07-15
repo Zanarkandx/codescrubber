@@ -25,7 +25,7 @@ This guide explains how to deploy the SecureClean text sanitization application 
    ```
 
 3. **Access the application**
-   - Open your browser and go to: `http://localhost:5000`
+   - Open your browser and go to: `http://localhost:6000`
    - The application should be running with a PostgreSQL database
 
 4. **Stop the application**
@@ -42,11 +42,11 @@ This guide explains how to deploy the SecureClean text sanitization application 
 
 2. **Run the container**
    ```bash
-   docker run -d -p 5000:5000 --name secure-clean-app secure-clean
+   docker run -d -p 6000:5000 --name secure-clean-app secure-clean
    ```
 
 3. **Access the application**
-   - Open your browser and go to: `http://localhost:5000`
+   - Open your browser and go to: `http://localhost:6000`
 
 4. **Stop the container**
    ```bash
@@ -144,7 +144,7 @@ docker-compose --env-file .env up -d
 
 ### Common Issues
 
-1. **Port 5000 already in use**
+1. **Port 6000 already in use**
    ```bash
    # Change the port mapping in docker-compose.yml
    ports:
@@ -176,7 +176,7 @@ The application includes basic health checking. You can verify it's running:
 
 ```bash
 # Check if the application responds
-curl http://localhost:5000
+curl http://localhost:6000
 
 # Check container health
 docker-compose ps

@@ -97,10 +97,12 @@ Preferred communication style: Simple, everyday language.
 - **Backend**: ESBuild bundles server code with external dependencies
 - **Database**: Drizzle migrations for schema deployment
 
-### Docker Deployment (Added: 2025-01-10)
-- **Container**: Multi-stage Docker build with Node.js 20 Alpine
+### Docker Deployment (Updated: 2025-01-15)
+- **Container**: Single-stage Docker build with Node.js 20 Alpine using tsx
 - **Orchestration**: Docker Compose with PostgreSQL database
+- **Port Configuration**: Host port 6000 mapping to container port 5000
 - **Security**: Zero-persistence design, configurable database credentials
+- **Deployment Tools**: Interactive deployment script (deploy.sh) for easy setup
 - **Scalability**: Ready for production with reverse proxy support
 
 ### Environment Configuration
