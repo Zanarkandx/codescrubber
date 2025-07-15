@@ -42,10 +42,12 @@ export class TextSanitizer {
   ];
 
   private serverPatterns = [
+    // Environment variables for server names with quotes
+    /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
+    // Environment variables for server names without quotes
+    /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
     // Server names with common patterns
     /(?:server[_-]?name|hostname)['":\s=]*['"]*([A-Za-z0-9\-_.]+)['"]*(?:\s|$|,|})/gi,
-    // Environment variables for server names
-    /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Windows server naming
     /\b([A-Za-z0-9]+_ser_[0-9]+)\b/gi,
     // Production/staging servers
@@ -201,7 +203,7 @@ export class TextSanitizer {
       let match;
       while ((match = pattern.exec(text)) !== null) {
         items.push({
-          value: match[1] || match[0],
+          value: match[0], // Always use full match for replacement like credentials
           type: 'server',
           startIndex: match.index,
           endIndex: match.index + match[0].length
@@ -309,17 +311,27 @@ export class TextSanitizer {
   }
 
   private generateReplacement(item: DetectedItem, style: string): string {
-    const typeKey = `${item.type}_${item.value}`;
+    // Create a unique key based on the actual value being replaced, not the full match
+    let actualValue = item.value;
+    if (item.value.includes('=')) {
+      actualValue = item.value.split('=')[1].trim().replace(/['"]/g, '');
+    } else if (item.value.includes(':')) {
+      actualValue = item.value.split(':')[1].trim().replace(/['"]/g, '');
+    }
+    
+    const typeKey = `${item.type}_${actualValue}`;
     
     if (!this.replacementCounters.has(typeKey)) {
-      const count = this.replacementCounters.size + 1;
-      this.replacementCounters.set(typeKey, count);
+      // Use a type-specific counter
+      const typeCount = Array.from(this.replacementCounters.keys())
+        .filter(key => key.startsWith(`${item.type}_`)).length + 1;
+      this.replacementCounters.set(typeKey, typeCount);
     }
     
     const counter = this.replacementCounters.get(typeKey)!;
     
-    // Handle different formats for both credentials and names
-    if (item.type === 'credential' || item.type === 'name') {
+    // Handle different formats for credentials, names, and servers
+    if (item.type === 'credential' || item.type === 'name' || item.type === 'server') {
       const originalValue = item.value;
       
       // For credentials, check if this should be redacted
@@ -355,13 +367,14 @@ export class TextSanitizer {
             return `${varName}=***REDACTED***`;
           }
         } else {
-          // For names or non-sensitive credentials, use user naming
+          // For names, servers, or non-sensitive credentials, use appropriate naming
+          const prefix = item.type === 'server' ? 'server' : 'user';
           if (value.startsWith('"') && value.endsWith('"')) {
-            return `${varName}="user${counter}"`;
+            return `${varName}="${prefix}${counter}"`;
           } else if (value.startsWith("'") && value.endsWith("'")) {
-            return `${varName}='user${counter}'`;
+            return `${varName}='${prefix}${counter}'`;
           } else {
-            return `${varName}=user${counter}`;
+            return `${varName}=${prefix}${counter}`;
           }
         }
       }
@@ -391,11 +404,12 @@ export class TextSanitizer {
           }
         } else {
           // For JSON format with quotes  
+          const prefix = item.type === 'server' ? 'server' : 'user';
           if (key.startsWith('"') && key.endsWith('"')) {
-            return `${key}: "user${counter}"`;
+            return `${key}: "${prefix}${counter}"`;
           } else {
             // For simple format like "name:john"
-            return `${key}:user${counter}`;
+            return `${key}:${prefix}${counter}`;
           }
         }
       }
@@ -416,7 +430,8 @@ export class TextSanitizer {
         if (varShouldRedact) {
           return `${varName} = "***REDACTED***"`;
         } else {
-          return `${varName} = "user${counter}"`;
+          const prefix = item.type === 'server' ? 'server' : 'user';
+          return `${varName} = "${prefix}${counter}"`;
         }
       }
       
@@ -443,12 +458,13 @@ export class TextSanitizer {
               return `export ${varName}=***REDACTED***`;
             }
           } else {
+            const prefix = item.type === 'server' ? 'server' : 'user';
             if (value.startsWith('"') && value.endsWith('"')) {
-              return `export ${varName}="user${counter}"`;
+              return `export ${varName}="${prefix}${counter}"`;
             } else if (value.startsWith("'") && value.endsWith("'")) {
-              return `export ${varName}='user${counter}'`;
+              return `export ${varName}='${prefix}${counter}'`;
             } else {
-              return `export ${varName}=user${counter}`;
+              return `export ${varName}=${prefix}${counter}`;
             }
           }
         }
@@ -460,7 +476,12 @@ export class TextSanitizer {
       }
       
       // Default fallback
-      return shouldRedact ? '***REDACTED***' : `user${counter}`;
+      if (shouldRedact) {
+        return '***REDACTED***';
+      } else {
+        const prefix = item.type === 'server' ? 'server' : item.type === 'ip' ? 'ip_' : 'user';
+        return `${prefix}${counter}`;
+      }
     }
     
     switch (style) {
