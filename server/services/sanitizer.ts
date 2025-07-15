@@ -16,11 +16,11 @@ interface ReplacementMapping {
 export class TextSanitizer {
   private credentialPatterns = [
     // Environment variables with equals (no quotes)
-    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
     // Environment variables with double quotes
-    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Environment variables with single quotes
-    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER)[A-Z_]*)\s*=\s*'([^']+)'/gm,
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*'([^']+)'/gm,
     // Export statements with single quotes
     /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*'([^']+)'/gmi,
     // Export statements with double quotes
@@ -28,16 +28,24 @@ export class TextSanitizer {
     // Export statements without quotes
     /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
     // JSON key-value pairs for credentials
-    /"(username|password|user)"\s*:\s*"([^"]+)"/g,
+    /"(username|password|user|session_token|token|api_key|auth_token|access_token)"\s*:\s*"([^"]+)"/g,
     // Python variable assignments for credentials
-    /^(\w*(?:password|key|token|secret|username)\w*)\s*=\s*"([^"]+)"/gm,
+    /^(\w*(?:password|key|token|secret|username|pass)\w*)\s*=\s*"([^"]+)"/gm,
     // Multi-line private keys
     /PRIVATE_KEY\s*=\s*'''[\s\S]*?'''/g,
+    // JWT tokens and other long tokens
+    /\b(ey[A-Za-z0-9_-]+\.{1,2}[A-Za-z0-9_-]*\.?[A-Za-z0-9_-]*)\b/g,
+    // Common password patterns in text
+    /password[:\s=]+([A-Za-z0-9!@#$%^&*()_+-=]+)/gi,
+    // Shell variable assignments for credentials
+    /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
   ];
 
   private serverPatterns = [
     // Server names with common patterns
     /(?:server[_-]?name|hostname)['":\s=]*['"]*([A-Za-z0-9\-_.]+)['"]*(?:\s|$|,|})/gi,
+    // Environment variables for server names
+    /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Windows server naming
     /\b([A-Za-z0-9]+_ser_[0-9]+)\b/gi,
     // Production/staging servers
@@ -46,6 +54,14 @@ export class TextSanitizer {
     /\b([A-Za-z0-9\-]+\.(?:internal|local|corp|company)(?:\.[A-Za-z0-9\-_.]+)?)\b/gi,
     // Backup servers
     /\b(backup[_-]?(?:server|db)?(?:\.[A-Za-z0-9\-_.]+)?)\b/gi,
+    // Auth servers and database servers
+    /\b(auth[_-]?(?:ser|server|db)[_-]?[A-Za-z0-9-]*)\b/gi,
+    // Web servers
+    /\b(web[_-]?ser[_-]?[A-Za-z0-9-]*)\b/gi,
+    // JSON server field
+    /"server"\s*:\s*"([^"]+)"/g,
+    // Standalone server names in various formats
+    /\b([A-Za-z0-9-]+ser[A-Za-z0-9-]*)\b/gi,
   ];
 
   private ipPatterns = [
@@ -59,19 +75,23 @@ export class TextSanitizer {
     // Simple key:value pairs (like "name:john")
     /^(name|author|created_by|contact|username|owner|admin|first_name|last_name|full_name|display_name)\s*:\s*([A-Za-z0-9\s\-_.]+)$/gmi,
     // Environment variables for names
-    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*"([^"]+)"/gmi,
-    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*'([^']+)'/gmi,
-    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN|USER)[A-Z_]*)\s*=\s*"([^"]+)"/gmi,
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN|USER)[A-Z_]*)\s*=\s*'([^']+)'/gmi,
+    /^([A-Z_]*(?:NAME|AUTHOR|CREATED_BY|CONTACT|OWNER|ADMIN|USER)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
     // JSON key-value pairs for names
     /"(name|author|created_by|contact|username|owner|admin|first_name|last_name|full_name|display_name)"\s*:\s*"([^"]+)"/gi,
     // Python variable assignments for names
-    /^(\w*(?:name|author|created_by|contact|username|owner|admin)\w*)\s*=\s*"([^"]+)"/gmi,
+    /^(\w*(?:name|author|created_by|contact|username|owner|admin|user)\w*)\s*=\s*"([^"]+)"/gmi,
     // Export statements for names
-    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*'([^']+)'/gmi,
-    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*"([^"]+)"/gmi,
-    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin|user)[A-Za-z_]*)\s*=\s*'([^']+)'/gmi,
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin|user)[A-Za-z_]*)\s*=\s*"([^"]+)"/gmi,
+    /export\s+([A-Za-z_]*(?:name|author|created_by|contact|username|owner|admin|user)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
     // Email addresses that might contain names
     /\b[A-Za-z]+\.[A-Za-z]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    // Names in email contexts
+    /(?:User|From:|To:)\s+([A-Za-z]+\.[A-Za-z]+)(?:\s|@)/gi,
+    // Names in log contexts
+    /User\s+([A-Za-z]+\.[A-Za-z]+)\s+logged/gi,
     // Legacy patterns for backwards compatibility
     /(?:first[_-]?name|firstname)['":\s=]*['"]*([A-Za-z]{2,20})['"]*(?:\s|$|,|})/gi,
     /(?:last[_-]?name|lastname|surname)['":\s=]*['"]*([A-Za-z]{2,30})['"]*(?:\s|$|,|})/gi,
