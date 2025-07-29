@@ -235,10 +235,10 @@ export default function Home() {
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Paste your text, code, configuration files, or any content that may contain sensitive information here..."
-                  className="min-h-96 font-mono text-sm resize-none"
+                  className="h-96 max-h-96 font-mono text-sm resize-none overflow-y-auto"
                 />
               ) : (
-                <div className="min-h-96 border border-slate-200 rounded-md p-3 bg-white overflow-auto">
+                <div className="h-96 max-h-96 border border-slate-200 rounded-md p-3 bg-white overflow-y-auto">
                   <SyntaxHighlighter 
                     text={inputText || "No input text to display"} 
                     type="input"
@@ -251,12 +251,12 @@ export default function Home() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowInputPreview(!showInputPreview)}
-                  className="text-xs"
+                  className="text-xs bg-white/80 hover:bg-white/90"
                 >
                   {showInputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
                   {showInputPreview ? "Edit" : "Preview"}
                 </Button>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 bg-white/80 px-2 py-1 rounded">
                   {inputText.length} characters
                 </span>
               </div>
@@ -383,10 +383,10 @@ export default function Home() {
                 <Textarea
                   value={outputText}
                   readOnly
-                  className="min-h-96 font-mono text-sm bg-slate-50 resize-none"
+                  className="h-96 max-h-96 font-mono text-sm bg-slate-50 resize-none overflow-y-auto"
                 />
               ) : (
-                <div className="min-h-96 border border-slate-200 rounded-md p-3 bg-slate-50 overflow-auto">
+                <div className="h-96 max-h-96 border border-slate-200 rounded-md p-3 bg-slate-50 overflow-y-auto">
                   <SyntaxHighlighter 
                     text={outputText || "No output generated yet. Click 'Sanitize Text' to process your input."} 
                     type="output"
@@ -399,7 +399,7 @@ export default function Home() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowOutputPreview(!showOutputPreview)}
-                  className="text-xs text-slate-600"
+                  className="text-xs text-slate-600 bg-white/80 hover:bg-white/90"
                   disabled={!outputText}
                 >
                   {showOutputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
