@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle, User, Eye, EyeOff } from "lucide-react";
+import { Sparkles, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle, User, Eye, EyeOff } from "lucide-react";
 import { sanitizeText, defaultSanitizeOptions } from "@/lib/sanitization";
 import { SanitizeRequest, SanitizeResponse } from "@shared/schema";
 import { SyntaxHighlighter } from "@/components/syntax-highlighter";
@@ -127,7 +127,7 @@ export default function Home() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
               <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg shadow-lg">
-                <Shield className="text-white text-lg" />
+                <Sparkles className="text-white text-lg" />
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-slate-900">CodeScrubber</h1>
@@ -350,8 +350,8 @@ export default function Home() {
               disabled={sanitizeMutation.isPending}
               className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
             >
-              <Shield className="w-4 h-4 mr-2" />
-              {sanitizeMutation.isPending ? "Processing..." : "Sanitize Text"}
+              <Sparkles className="w-4 h-4 mr-2" />
+              {sanitizeMutation.isPending ? "Processing..." : "Scrub Text"}
             </Button>
           </div>
 
@@ -388,7 +388,7 @@ export default function Home() {
               ) : (
                 <div className="h-96 max-h-96 border border-slate-200 rounded-md p-3 bg-slate-50 overflow-y-auto">
                   <SyntaxHighlighter 
-                    text={outputText || "No output generated yet. Click 'Sanitize Text' to process your input."} 
+                    text={outputText || "No output generated yet. Click 'Scrub Text' to process your input."} 
                     type="output"
                     className="text-slate-700"
                   />
@@ -545,7 +545,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center">
             <div className="mb-4 md:mb-0">
               <p className="text-sm text-slate-600">
-                <Shield className="inline w-4 h-4 text-green-600 mr-1" />
+                <Sparkles className="inline w-4 h-4 text-green-600 mr-1" />
                 Secure processing with zero data persistence
               </p>
             </div>
