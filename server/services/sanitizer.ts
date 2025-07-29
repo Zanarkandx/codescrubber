@@ -5,6 +5,7 @@ interface DetectedItem {
   type: 'credential' | 'server' | 'ip' | 'high_entropy' | 'name';
   startIndex: number;
   endIndex: number;
+  context?: string; // For JSON keys like "password", "username", etc.
 }
 
 interface ReplacementMapping {
@@ -27,8 +28,6 @@ export class TextSanitizer {
     /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*"([^"]+)"/gmi,
     // Export statements without quotes
     /export\s+([A-Za-z_]*(?:password|key|token|secret|user|pass)[A-Za-z_]*)\s*=\s*([^'"\s][^\s]*)/gmi,
-    // JSON key-value pairs for credentials
-    /"(username|password|user|session_token|token|api_key|auth_token|access_token)"\s*:\s*"([^"]+)"/g,
     // Python variable assignments for credentials
     /^(\w*(?:password|key|token|secret|username|pass)\w*)\s*=\s*"([^"]+)"/gm,
     // Multi-line private keys
@@ -41,29 +40,28 @@ export class TextSanitizer {
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
   ];
 
+  // Special JSON patterns that preserve keys and only replace values
+  private jsonCredentialPatterns = [
+    /"(username|password|user|session_token|token|api_key|auth_token|access_token|pass|pwd|secret)"\s*:\s*"([^"]+)"/g,
+  ];
+
+  private jsonServerPatterns = [
+    /"(server|backup_server|hostname|host|server_name)"\s*:\s*"([^"]+)"/g,
+  ];
+
   private serverPatterns = [
     // Environment variables for server names with quotes
     /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Environment variables for server names without quotes
     /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*([^'"\s][^\s]*)/gm,
-    // Server names with common patterns
-    /(?:server[_-]?name|hostname)['":\s=]*['"]*([A-Za-z0-9\-_.]+)['"]*(?:\s|$|,|})/gi,
-    // Windows server naming
-    /\b([A-Za-z0-9]+_ser_[0-9]+)\b/gi,
-    // Production/staging servers
-    /\b((?:prod|staging|dev|test)[_-]?(?:db|app|web|api)[_-]?[0-9]*(?:\.[A-Za-z0-9\-_.]+)?)\b/gi,
+    // Production/staging servers (specific server values, not in quotes)
+    /\b((?:prod|staging|dev|test)-(?:db|app|web|api)-[A-Za-z0-9\-]+)\b/g,
+    // Backup servers (specific server values, not in quotes)
+    /\b(backup-[A-Za-z0-9\-]+)\b/g,
+    // Server names with ser pattern
+    /\b([A-Za-z0-9\-]+-ser-[A-Za-z0-9]+)\b/g,
     // General hostname patterns
-    /\b([A-Za-z0-9\-]+\.(?:internal|local|corp|company)(?:\.[A-Za-z0-9\-_.]+)?)\b/gi,
-    // Backup servers
-    /\b(backup[_-]?(?:server|db)?(?:\.[A-Za-z0-9\-_.]+)?)\b/gi,
-    // Auth servers and database servers
-    /\b(auth[_-]?(?:ser|server|db)[_-]?[A-Za-z0-9-]*)\b/gi,
-    // Web servers
-    /\b(web[_-]?ser[_-]?[A-Za-z0-9-]*)\b/gi,
-    // JSON server field
-    /"server"\s*:\s*"([^"]+)"/g,
-    // Standalone server names in various formats
-    /\b([A-Za-z0-9-]+ser[A-Za-z0-9-]*)\b/gi,
+    /\b([A-Za-z0-9\-]+\.(?:internal|local|corp|company)(?:\.[A-Za-z0-9\-_.]+)?)\b/g,
   ];
 
   private ipPatterns = [
@@ -181,6 +179,7 @@ export class TextSanitizer {
   private detectCredentials(text: string): DetectedItem[] {
     const items: DetectedItem[] = [];
     
+    // Handle regular credential patterns
     for (const pattern of this.credentialPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
@@ -193,20 +192,92 @@ export class TextSanitizer {
       }
     }
     
+    // Handle JSON credential patterns - preserve keys, replace only values
+    for (const pattern of this.jsonCredentialPatterns) {
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        // For JSON patterns, we want to replace only the value part
+        const key = match[1];
+        const value = match[2];
+        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
+        
+        items.push({
+          value: '"' + value + '"', // Only replace the quoted value
+          type: 'credential',
+          startIndex: valueStartIndex,
+          endIndex: valueStartIndex + value.length + 2, // +2 for quotes
+          context: key // Store the JSON key for context
+        });
+      }
+    }
+    
     return items;
   }
 
   private detectServers(text: string): DetectedItem[] {
     const items: DetectedItem[] = [];
     
-    for (const pattern of this.serverPatterns) {
+    // First, handle JSON server patterns - preserve keys, replace only values
+    for (const pattern of this.jsonServerPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
+        // For JSON patterns, we want to replace only the value part
+        const key = match[1];
+        const value = match[2];
+        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
+        
         items.push({
-          value: match[0], // Always use full match for replacement like credentials
+          value: '"' + value + '"', // Only replace the quoted value
           type: 'server',
-          startIndex: match.index,
-          endIndex: match.index + match[0].length
+          startIndex: valueStartIndex,
+          endIndex: valueStartIndex + value.length + 2 // +2 for quotes
+        });
+      }
+    }
+    
+    // Create a modified text with JSON values masked to prevent false matches
+    let maskedText = text;
+    const jsonMatches: Array<{ original: string, masked: string, startIndex: number }> = [];
+    
+    // Mask JSON key-value pairs to prevent false positives
+    const jsonPattern = /"([^"]+)"\s*:\s*"([^"]+)"/g;
+    let jsonMatch;
+    while ((jsonMatch = jsonPattern.exec(text)) !== null) {
+      const original = jsonMatch[0];
+      const key = jsonMatch[1];
+      const value = jsonMatch[2];
+      // Replace with a safe placeholder that won't match server patterns
+      const masked = `"${key}": "PLACEHOLDER_${jsonMatches.length}"`;
+      jsonMatches.push({ original, masked, startIndex: jsonMatch.index });
+      
+      maskedText = maskedText.substring(0, jsonMatch.index) + 
+                   masked + 
+                   maskedText.substring(jsonMatch.index + original.length);
+    }
+    
+    // Now apply regular server patterns to the masked text
+    for (const pattern of this.serverPatterns) {
+      let match;
+      while ((match = pattern.exec(maskedText)) !== null) {
+        // Map back to original text position
+        let actualIndex = match.index;
+        let lengthAdjustment = 0;
+        
+        // Adjust for any JSON masking that occurred before this match
+        for (const jsonMatch of jsonMatches) {
+          if (jsonMatch.startIndex < actualIndex) {
+            lengthAdjustment += jsonMatch.original.length - jsonMatch.masked.length;
+          }
+        }
+        
+        const realStartIndex = actualIndex + lengthAdjustment;
+        const realValue = text.substring(realStartIndex, realStartIndex + match[0].length);
+        
+        items.push({
+          value: realValue,
+          type: 'server',
+          startIndex: realStartIndex,
+          endIndex: realStartIndex + realValue.length
         });
       }
     }
@@ -473,6 +544,38 @@ export class TextSanitizer {
       // Multi-line private key
       if (originalValue.includes('PRIVATE_KEY')) {
         return `PRIVATE_KEY = '***REDACTED***'`;
+      }
+      
+      // Handle quoted JSON values (from our special JSON patterns)
+      if (originalValue.startsWith('"') && originalValue.endsWith('"')) {
+        const unquotedValue = originalValue.slice(1, -1);
+        // For credentials, check if it should be redacted based on JSON key context or content
+        const jsonShouldRedact = item.type === 'credential' && (
+          // Check JSON key context first
+          (item.context && (
+            item.context.toLowerCase().includes('password') ||
+            item.context.toLowerCase().includes('secret') ||
+            item.context.toLowerCase().includes('key') ||
+            item.context.toLowerCase().includes('token') ||
+            item.context.toLowerCase().includes('pass') ||
+            item.context.toLowerCase().includes('pwd')
+          )) ||
+          // Then check value content
+          unquotedValue.toLowerCase().includes('password') ||
+          unquotedValue.toLowerCase().includes('secret') ||
+          unquotedValue.toLowerCase().includes('key') ||
+          unquotedValue.toLowerCase().includes('token') ||
+          unquotedValue.toLowerCase().includes('pass') ||
+          // Also check for complex password patterns
+          (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(unquotedValue) && unquotedValue.length > 8)
+        );
+        
+        if (jsonShouldRedact) {
+          return '"***REDACTED***"';
+        } else {
+          const prefix = item.type === 'server' ? 'server' : 'user';
+          return `"${prefix}${counter}"`;
+        }
       }
       
       // Default fallback

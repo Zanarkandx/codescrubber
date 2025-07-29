@@ -105,6 +105,13 @@ Preferred communication style: Simple, everyday language.
 - **Deployment Tools**: Interactive deployment script (deploy.sh) for easy setup
 - **Scalability**: Ready for production with reverse proxy support
 
+### JSON Key Preservation Fix (Updated: 2025-01-29)
+- **Issue**: JSON keys like "server" and "backup_server" were being incorrectly modified instead of preserving key names while replacing only values
+- **Solution**: Enhanced sanitization logic with dedicated JSON pattern handling that preserves keys and replaces only quoted values
+- **Implementation**: Added specialized `jsonCredentialPatterns` and `jsonServerPatterns` with value-only replacement logic
+- **Result**: JSON structure integrity maintained while sensitive values are properly sanitized
+- **Testing**: Confirmed with complex JSON containing usernames, passwords, server names, and IP addresses
+
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
 - **Node Environment**: Different configurations for development/production
