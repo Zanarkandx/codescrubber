@@ -1,6 +1,6 @@
 # Docker Deployment Guide
 
-This guide explains how to deploy the SecureClean text sanitization application using Docker.
+This guide explains how to deploy the CodeScrubber text sanitization application using Docker.
 
 ## Prerequisites
 
@@ -25,8 +25,9 @@ This guide explains how to deploy the SecureClean text sanitization application 
    ```
 
 3. **Access the application**
-   - Open your browser and go to: `http://localhost:6000`
+   - Open your browser and go to: **`http://localhost:6000`**
    - The application should be running with a PostgreSQL database
+   - Note: Use `localhost:6000`, NOT any other domain name
 
 4. **Stop the application**
    ```bash
@@ -46,7 +47,7 @@ This guide explains how to deploy the SecureClean text sanitization application 
    ```
 
 3. **Access the application**
-   - Open your browser and go to: `http://localhost:6000`
+   - Open your browser and go to: **`http://localhost:6000`**
 
 4. **Stop the container**
    ```bash
