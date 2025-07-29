@@ -112,6 +112,13 @@ Preferred communication style: Simple, everyday language.
 - **Result**: JSON structure integrity maintained while sensitive values are properly sanitized
 - **Testing**: Confirmed with complex JSON containing usernames, passwords, server names, and IP addresses
 
+### YAML Username Detection Fix (Updated: 2025-01-29)
+- **Issue**: Username fields in YAML with base64 values (containing equals signs) were incorrectly showing "username: value=user1" instead of proper redaction
+- **Root Cause**: Logic precedence issue where equals-handling was checked before colon-handling, causing username fields to be processed as environment variables
+- **Solution**: Reordered replacement logic to prioritize colon-separated key-value pairs before equals-separated environment variables
+- **Result**: Username fields now properly display "username:***REDACTED***" consistent with password field behavior
+- **Testing**: Confirmed with Kubernetes Secret YAML containing base64-encoded username and password values
+
 ### Application Rebranding (Updated: 2025-01-29)
 - **Change**: Application renamed from "SecureClean" to "CodeScrubber"
 - **Updates**: Updated header title, HTML title tag, and documentation

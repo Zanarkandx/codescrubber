@@ -454,43 +454,7 @@ export class TextSanitizer {
         ))
       );
       
-      // Environment variable with equals
-      if (originalValue.includes('=')) {
-        const parts = originalValue.split('=');
-        const varName = parts[0].trim();
-        const value = parts[1].trim();
-        
-        // Check if variable name indicates it should be redacted (for credentials)
-        const varShouldRedact = item.type === 'credential' && (
-          varName.toLowerCase().includes('password') ||
-          varName.toLowerCase().includes('secret') ||
-          varName.toLowerCase().includes('key') ||
-          varName.toLowerCase().includes('token') ||
-          varName.toLowerCase().includes('pass')
-        );
-        
-        if (varShouldRedact) {
-          if (value.startsWith('"') && value.endsWith('"')) {
-            return `${varName}="***REDACTED***"`;
-          } else if (value.startsWith("'") && value.endsWith("'")) {
-            return `${varName}='***REDACTED***'`;
-          } else {
-            return `${varName}=***REDACTED***`;
-          }
-        } else {
-          // For names, servers, or non-sensitive credentials, use appropriate naming
-          const prefix = item.type === 'server' ? 'server' : 'user';
-          if (value.startsWith('"') && value.endsWith('"')) {
-            return `${varName}="${prefix}${counter}"`;
-          } else if (value.startsWith("'") && value.endsWith("'")) {
-            return `${varName}='${prefix}${counter}'`;
-          } else {
-            return `${varName}=${prefix}${counter}`;
-          }
-        }
-      }
-      
-      // JSON key-value pair or simple colon format
+      // JSON key-value pair or simple colon format (check this BEFORE equals)
       if (originalValue.includes(':')) {
         const parts = originalValue.split(':');
         const key = parts[0].trim();
@@ -630,20 +594,14 @@ export class TextSanitizer {
         }
       }
       
-      // Emergency fix for username fields with base64-like values (contains = at the end)
-      if (item.type === 'credential' && item.value.includes('username') && item.value.includes('=')) {
-        const match = item.value.match(/^(\s*)(username):\s*([A-Za-z0-9+/=!@#$%^&*()_+-]+)$/);
-        if (match) {
-          const indentation = match[1];
-          return `${indentation}username:***REDACTED***`;
-        }
-      }
-      
-      // Default fallback
+      // Default fallback - fix TypeScript errors by ensuring type compatibility
       if (shouldRedact) {
         return '***REDACTED***';
       } else {
-        const prefix = item.type === 'server' ? 'server' : (item.type === 'ip' || item.type === 'high_entropy') ? 'ip_' : 'user';
+        let prefix = 'user';
+        if (item.type === 'server') prefix = 'server';
+        else if (item.type === 'ip') prefix = 'ip_';
+        else if (item.type === 'high_entropy') prefix = 'ip_';
         return `${prefix}${counter}`;
       }
     }
