@@ -100,8 +100,8 @@ Preferred communication style: Simple, everyday language.
 ### Docker Deployment (Updated: 2025-01-29)
 - **Container**: Single-stage Docker build with Node.js 20 Alpine using tsx
 - **Orchestration**: Docker Compose with PostgreSQL database
-- **Port Configuration**: Host port 6000 mapping to container port 5000
-- **Access**: Application available at `http://localhost:6000` when running with Docker
+- **Port Configuration**: Host port 8080 mapping to container port 5000
+- **Access**: Application available at `http://localhost:8080` when running with Docker
 - **Security**: Zero-persistence design, configurable database credentials
 - **Deployment Tools**: Interactive deployment script (deploy.sh) for easy setup
 - **Scalability**: Ready for production with reverse proxy support

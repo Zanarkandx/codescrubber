@@ -25,9 +25,9 @@ This guide explains how to deploy the CodeScrubber text sanitization application
    ```
 
 3. **Access the application**
-   - Open your browser and go to: **`http://localhost:6000`**
+   - Open your browser and go to: **`http://localhost:8080`**
    - The application should be running with a PostgreSQL database
-   - Note: Use `localhost:6000`, NOT any other domain name
+   - Note: Use `localhost:8080`, NOT any other domain name
 
 4. **Stop the application**
    ```bash
@@ -43,11 +43,11 @@ This guide explains how to deploy the CodeScrubber text sanitization application
 
 2. **Run the container**
    ```bash
-   docker run -d -p 6000:5000 --name secure-clean-app secure-clean
+   docker run -d -p 8080:5000 --name secure-clean-app secure-clean
    ```
 
 3. **Access the application**
-   - Open your browser and go to: **`http://localhost:6000`**
+   - Open your browser and go to: **`http://localhost:8080`**
 
 4. **Stop the container**
    ```bash
@@ -145,11 +145,11 @@ docker-compose --env-file .env up -d
 
 ### Common Issues
 
-1. **Port 6000 already in use**
+1. **Port 8080 already in use**
    ```bash
    # Change the port mapping in docker-compose.yml
    ports:
-     - "8080:5000"  # Use port 8080 instead
+     - "3000:5000"  # Use port 3000 instead
    ```
 
 2. **Database connection errors**
@@ -177,7 +177,7 @@ The application includes basic health checking. You can verify it's running:
 
 ```bash
 # Check if the application responds
-curl http://localhost:6000
+curl http://localhost:8080
 
 # Check container health
 docker-compose ps
