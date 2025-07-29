@@ -7,9 +7,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle, User } from "lucide-react";
+import { Shield, Key, Server, Network, Copy, Download, Trash2, Clipboard, CheckCircle, User, Eye, EyeOff } from "lucide-react";
 import { sanitizeText, defaultSanitizeOptions } from "@/lib/sanitization";
 import { SanitizeRequest, SanitizeResponse } from "@shared/schema";
+import { SyntaxHighlighter } from "@/components/syntax-highlighter";
 
 export default function Home() {
   const [inputText, setInputText] = useState("");
@@ -18,6 +19,8 @@ export default function Home() {
   const [stats, setStats] = useState({ credentials: 0, servers: 0, ips: 0, names: 0, totalReplacements: 0 });
   const [mappings, setMappings] = useState<SanitizeResponse['mappings']>([]);
   const [processingTime, setProcessingTime] = useState(0);
+  const [showInputPreview, setShowInputPreview] = useState(false);
+  const [showOutputPreview, setShowOutputPreview] = useState(true);
   const { toast } = useToast();
 
   const sanitizeMutation = useMutation({
@@ -206,7 +209,14 @@ export default function Home() {
           {/* Input Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Input Text</h2>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-slate-900">Input Text</h2>
+                {inputText && showInputPreview && (
+                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                    Syntax Highlighted
+                  </span>
+                )}
+              </div>
               <div className="flex items-center space-x-2">
                 <Button variant="ghost" size="sm" onClick={handleClear}>
                   <Trash2 className="w-4 h-4 mr-1" />
@@ -220,14 +230,35 @@ export default function Home() {
             </div>
 
             <div className="relative">
-              <Textarea
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Paste your text, code, configuration files, or any content that may contain sensitive information here..."
-                className="min-h-96 font-mono text-sm resize-none"
-              />
-              <div className="absolute bottom-3 right-3 text-xs text-slate-500">
-                {inputText.length} characters
+              {!showInputPreview ? (
+                <Textarea
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Paste your text, code, configuration files, or any content that may contain sensitive information here..."
+                  className="min-h-96 font-mono text-sm resize-none"
+                />
+              ) : (
+                <div className="min-h-96 border border-slate-200 rounded-md p-3 bg-white overflow-auto">
+                  <SyntaxHighlighter 
+                    text={inputText || "No input text to display"} 
+                    type="input"
+                    className="text-slate-600"
+                  />
+                </div>
+              )}
+              <div className="absolute bottom-3 right-3 flex items-center space-x-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowInputPreview(!showInputPreview)}
+                  className="text-xs"
+                >
+                  {showInputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
+                  {showInputPreview ? "Edit" : "Preview"}
+                </Button>
+                <span className="text-xs text-slate-500">
+                  {inputText.length} characters
+                </span>
               </div>
             </div>
 
@@ -327,7 +358,14 @@ export default function Home() {
           {/* Output Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Sanitized Output</h2>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-slate-900">Sanitized Output</h2>
+                {outputText && showOutputPreview && (
+                  <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
+                    Syntax Highlighted
+                  </span>
+                )}
+              </div>
               <div className="flex items-center space-x-2">
                 <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!outputText}>
                   <Copy className="w-4 h-4 mr-1" />
@@ -341,11 +379,33 @@ export default function Home() {
             </div>
 
             <div className="relative">
-              <Textarea
-                value={outputText}
-                readOnly
-                className="min-h-96 font-mono text-sm bg-slate-50 resize-none"
-              />
+              {!showOutputPreview ? (
+                <Textarea
+                  value={outputText}
+                  readOnly
+                  className="min-h-96 font-mono text-sm bg-slate-50 resize-none"
+                />
+              ) : (
+                <div className="min-h-96 border border-slate-200 rounded-md p-3 bg-slate-50 overflow-auto">
+                  <SyntaxHighlighter 
+                    text={outputText || "No output generated yet. Click 'Sanitize Text' to process your input."} 
+                    type="output"
+                    className="text-slate-700"
+                  />
+                </div>
+              )}
+              <div className="absolute bottom-3 right-3">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowOutputPreview(!showOutputPreview)}
+                  className="text-xs text-slate-600"
+                  disabled={!outputText}
+                >
+                  {showOutputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
+                  {showOutputPreview ? "Raw" : "Highlighted"}
+                </Button>
+              </div>
             </div>
 
             {/* Replacement Mappings */}
@@ -371,17 +431,32 @@ export default function Home() {
                     </Button>
                   </div>
                   <div className="space-y-2 max-h-32 overflow-y-auto">
-                    {mappings.map((mapping, index) => (
-                      <div key={index} className="flex justify-between items-center text-xs">
-                        <span className="font-mono text-red-600 bg-red-50 px-2 py-1 rounded truncate max-w-32">
-                          {mapping.original}
-                        </span>
-                        <span className="text-slate-400">→</span>
-                        <span className="font-mono text-green-600 bg-green-50 px-2 py-1 rounded">
-                          {mapping.replacement}
-                        </span>
-                      </div>
-                    ))}
+                    {mappings.map((mapping, index) => {
+                      const getReplacementColor = (replacement: string, type: string) => {
+                        if (replacement.includes('***REDACTED***')) {
+                          return 'text-red-600 bg-red-100 dark:bg-red-900/30';
+                        } else if (replacement.startsWith('user')) {
+                          return 'text-blue-600 bg-blue-100 dark:bg-blue-900/30';
+                        } else if (replacement.startsWith('server')) {
+                          return 'text-orange-600 bg-orange-100 dark:bg-orange-900/30';
+                        } else if (replacement.startsWith('ip_')) {
+                          return 'text-purple-600 bg-purple-100 dark:bg-purple-900/30';
+                        }
+                        return 'text-green-600 bg-green-100 dark:bg-green-900/30';
+                      };
+
+                      return (
+                        <div key={index} className="flex justify-between items-center text-xs">
+                          <span className="font-mono text-slate-600 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded truncate max-w-32">
+                            {mapping.original}
+                          </span>
+                          <span className="text-slate-400 mx-2">→</span>
+                          <span className={`font-mono px-2 py-1 rounded font-medium ${getReplacementColor(mapping.replacement, mapping.type)}`}>
+                            {mapping.replacement}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>
