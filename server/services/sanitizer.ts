@@ -54,6 +54,8 @@ export class TextSanitizer {
   ];
 
   private serverPatterns = [
+    // YAML/Key-value server patterns (check these first)
+    /(?:server|hostname|host|server_name)\s*:\s*[A-Za-z0-9\-_.]+/gi,
     // Environment variables for server names with quotes
     /^([A-Z_]*(?:SERVER|HOST)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
     // Environment variables for server names without quotes

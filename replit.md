@@ -119,6 +119,13 @@ Preferred communication style: Simple, everyday language.
 - **Result**: Username fields now properly display "username:***REDACTED***" consistent with password field behavior
 - **Testing**: Confirmed with Kubernetes Secret YAML containing base64-encoded username and password values
 
+### Server Detection Enhancement (Updated: 2025-01-29)
+- **Issue**: Server names in YAML key-value format (e.g., "server: chzug-blo-vp01") were not being detected by existing patterns
+- **Root Cause**: Server patterns only covered environment variables and specific naming conventions, missing generic YAML server fields
+- **Solution**: Added comprehensive YAML/key-value server pattern to detect "server:", "hostname:", "host:", and "server_name:" fields
+- **Result**: Server fields now properly detected and replaced with "server:server1" format
+- **Testing**: Confirmed with various server naming patterns including hyphenated hostnames
+
 ### Application Rebranding (Updated: 2025-01-29)
 - **Change**: Application renamed from "SecureClean" to "CodeScrubber"
 - **Updates**: Updated header title, HTML title tag, and documentation
