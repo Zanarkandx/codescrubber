@@ -36,6 +36,8 @@ export class TextSanitizer {
     /\b(ey[A-Za-z0-9_-]+\.{1,2}[A-Za-z0-9_-]*\.?[A-Za-z0-9_-]*)\b/g,
     // Common password patterns in text
     /password[:\s=]+([A-Za-z0-9!@#$%^&*()_+-=]+)/gi,
+    // Common username patterns in text (updated to ensure proper redaction)
+    /username[:\s]+([A-Za-z0-9+/=_-]+)/gi,
     // Shell variable assignments for credentials
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
   ];
@@ -44,6 +46,8 @@ export class TextSanitizer {
   private jsonCredentialPatterns = [
     /"(username|password|user|session_token|token|api_key|auth_token|access_token|pass|pwd|secret)"\s*:\s*"([^"]+)"/g,
   ];
+
+  // YAML patterns - removed as they cause conflicts with basic patterns
 
   private jsonServerPatterns = [
     /"(server|backup_server|hostname|host|server_name)"\s*:\s*"([^"]+)"/g,
@@ -179,16 +183,41 @@ export class TextSanitizer {
   private detectCredentials(text: string): DetectedItem[] {
     const items: DetectedItem[] = [];
     
-    // Handle regular credential patterns
+    // Handle YAML username fields FIRST with special processing to ensure redaction
+    const yamlUsernamePattern = /^(\s*)(username):\s*([A-Za-z0-9+/=!@#$%^&*()_+-]+)$/gm;
+    let yamlUsernameMatch;
+    while ((yamlUsernameMatch = yamlUsernamePattern.exec(text)) !== null) {
+      items.push({
+        value: yamlUsernameMatch[0], // Full match for replacement
+        type: 'credential',
+        startIndex: yamlUsernameMatch.index,
+        endIndex: yamlUsernameMatch.index + yamlUsernameMatch[0].length,
+        context: 'force_redact_username' // Special context to force redaction
+      });
+    }
+    
+    // Handle regular credential patterns (excluding overlapping matches)
     for (const pattern of this.credentialPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        items.push({
-          value: match[0], // Always use full match for replacement
-          type: 'credential',
-          startIndex: match.index,
-          endIndex: match.index + match[0].length
-        });
+        const startIdx = match.index;
+        const endIdx = match.index + match[0].length;
+        
+        // Check if this overlaps with existing YAML username detection
+        const overlaps = items.some(item => 
+          (startIdx >= item.startIndex && startIdx < item.endIndex) ||
+          (endIdx > item.startIndex && endIdx <= item.endIndex) ||
+          (startIdx <= item.startIndex && endIdx >= item.endIndex)
+        );
+        
+        if (!overlaps) {
+          items.push({
+            value: match[0], // Always use full match for replacement
+            type: 'credential',
+            startIndex: startIdx,
+            endIndex: endIdx
+          });
+        }
       }
     }
     
@@ -210,6 +239,8 @@ export class TextSanitizer {
         });
       }
     }
+
+    // YAML credential patterns removed - using basic patterns instead
     
     return items;
   }
@@ -354,7 +385,7 @@ export class TextSanitizer {
     }
     
     let entropy = 0;
-    for (const freq of freqMap.values()) {
+    for (const freq of Array.from(freqMap.values())) {
       const probability = freq / str.length;
       entropy -= probability * Math.log2(probability);
     }
@@ -411,7 +442,16 @@ export class TextSanitizer {
         originalValue.toLowerCase().includes('secret') || 
         originalValue.toLowerCase().includes('key') || 
         originalValue.toLowerCase().includes('token') ||
-        originalValue.toLowerCase().includes('pass')
+        originalValue.toLowerCase().includes('pass') ||
+        // Also check context (for YAML/JSON patterns where context contains the key name)
+        (item.context && (
+          item.context.toLowerCase().includes('password') ||
+          item.context.toLowerCase().includes('secret') ||
+          item.context.toLowerCase().includes('key') ||
+          item.context.toLowerCase().includes('token') ||
+          item.context.toLowerCase().includes('pass') ||
+          item.context.toLowerCase().includes('username')
+        ))
       );
       
       // Environment variable with equals
@@ -462,7 +502,9 @@ export class TextSanitizer {
           keyName.toLowerCase().includes('secret') ||
           keyName.toLowerCase().includes('key') ||
           keyName.toLowerCase().includes('token') ||
-          keyName.toLowerCase().includes('pass')
+          keyName.toLowerCase().includes('pass') ||
+          keyName.toLowerCase().includes('user') ||
+          keyName.toLowerCase() === 'username'
         );
         
         if (keyShouldRedact) {
@@ -485,8 +527,8 @@ export class TextSanitizer {
         }
       }
       
-      // Python assignment
-      if (originalValue.includes('=') && !originalValue.startsWith('export')) {
+      // Python assignment (must have = as separator, not just containing =)
+      if (originalValue.includes('=') && !originalValue.startsWith('export') && !originalValue.includes(':')) {
         const parts = originalValue.split('=');
         const varName = parts[0].trim();
         
@@ -495,7 +537,8 @@ export class TextSanitizer {
           varName.toLowerCase().includes('secret') ||
           varName.toLowerCase().includes('key') ||
           varName.toLowerCase().includes('token') ||
-          varName.toLowerCase().includes('pass')
+          varName.toLowerCase().includes('pass') ||
+          varName.toLowerCase().includes('username')
         );
         
         if (varShouldRedact) {
@@ -578,11 +621,29 @@ export class TextSanitizer {
         }
       }
       
+      // Special handling for forced redaction (YAML username fields)
+      if (item.context === 'force_redact_username') {
+        const match = item.value.match(/^(\s*)(username):\s*([A-Za-z0-9+/=!@#$%^&*()_+-]+)$/);
+        if (match) {
+          const indentation = match[1];
+          return `${indentation}username:***REDACTED***`;
+        }
+      }
+      
+      // Emergency fix for username fields with base64-like values (contains = at the end)
+      if (item.type === 'credential' && item.value.includes('username') && item.value.includes('=')) {
+        const match = item.value.match(/^(\s*)(username):\s*([A-Za-z0-9+/=!@#$%^&*()_+-]+)$/);
+        if (match) {
+          const indentation = match[1];
+          return `${indentation}username:***REDACTED***`;
+        }
+      }
+      
       // Default fallback
       if (shouldRedact) {
         return '***REDACTED***';
       } else {
-        const prefix = item.type === 'server' ? 'server' : item.type === 'ip' ? 'ip_' : 'user';
+        const prefix = item.type === 'server' ? 'server' : (item.type === 'ip' || item.type === 'high_entropy') ? 'ip_' : 'user';
         return `${prefix}${counter}`;
       }
     }
