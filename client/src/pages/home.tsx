@@ -130,7 +130,7 @@ export default function Home() {
                 <Shield className="text-white text-lg" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-slate-900">SecureClean</h1>
+                <h1 className="text-xl font-semibold text-slate-900">CodeScrubber</h1>
                 <p className="text-sm text-slate-600">Text Sanitization Tool</p>
               </div>
             </div>

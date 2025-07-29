@@ -1,8 +1,8 @@
-# Text Sanitizer Application
+# CodeScrubber - Text Sanitizer Application
 
 ## Overview
 
-This is a full-stack web application designed to sanitize sensitive information from text input. The application identifies and replaces credentials, server names, IP addresses, and other sensitive data with placeholder values to help protect against data leaks. It's built with a React frontend and Express backend, following a security-first approach with zero data persistence.
+CodeScrubber is a full-stack web application designed to sanitize sensitive information from text input. The application identifies and replaces credentials, server names, IP addresses, and other sensitive data with placeholder values to help protect against data leaks. It's built with a React frontend and Express backend, following a security-first approach with zero data persistence.
 
 ## User Preferences
 
@@ -111,6 +111,12 @@ Preferred communication style: Simple, everyday language.
 - **Implementation**: Added specialized `jsonCredentialPatterns` and `jsonServerPatterns` with value-only replacement logic
 - **Result**: JSON structure integrity maintained while sensitive values are properly sanitized
 - **Testing**: Confirmed with complex JSON containing usernames, passwords, server names, and IP addresses
+
+### Application Rebranding (Updated: 2025-01-29)
+- **Change**: Application renamed from "SecureClean" to "CodeScrubber"
+- **Updates**: Updated header title, HTML title tag, and documentation
+- **Rationale**: Better reflects the code-focused sanitization functionality
+- **UI**: Maintains same design language with updated branding throughout interface
 
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
