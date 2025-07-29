@@ -100,11 +100,12 @@ Preferred communication style: Simple, everyday language.
 ### Docker Deployment (Updated: 2025-01-29)
 - **Container**: Single-stage Docker build with Node.js 20 Alpine using tsx
 - **Orchestration**: Docker Compose with PostgreSQL database
-- **Port Configuration**: Host port 8080 mapping to container port 5000
+- **Port Configuration**: Host port 8080 mapping to container port 5000 (changed from 6000 due to browser security)
 - **Access**: Application available at `http://localhost:8080` when running with Docker
 - **Security**: Zero-persistence design, configurable database credentials
 - **Deployment Tools**: Interactive deployment script (deploy.sh) for easy setup
 - **Scalability**: Ready for production with reverse proxy support
+- **Update Process**: Requires `docker-compose build --no-cache` to include latest code changes
 
 ### JSON Key Preservation Fix (Updated: 2025-01-29)
 - **Issue**: JSON keys like "server" and "backup_server" were being incorrectly modified instead of preserving key names while replacing only values
