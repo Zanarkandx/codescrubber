@@ -134,6 +134,15 @@ Preferred communication style: Simple, everyday language.
 - **Rationale**: Better reflects the code-focused sanitization functionality
 - **UI**: Maintains same design language with updated branding throughout interface
 
+### Dark Mode Implementation (Updated: 2025-01-29)
+- **Feature**: Added comprehensive dark mode support for better user experience
+- **Components**: Theme provider with localStorage persistence and system preference detection
+- **UI Elements**: Dark variants for all cards, headers, text, backgrounds, and interactive elements
+- **Toggle**: Sun/moon icon toggle button in header with smooth transitions
+- **Persistence**: User preference saved to localStorage and automatically applied on reload
+- **System Integration**: Respects user's system dark mode preference as default
+- **Coverage**: Complete dark mode support across entire application interface
+
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
 - **Node Environment**: Different configurations for development/production
