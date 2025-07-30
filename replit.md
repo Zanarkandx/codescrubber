@@ -143,6 +143,21 @@ Preferred communication style: Simple, everyday language.
 - **System Integration**: Respects user's system dark mode preference as default
 - **Coverage**: Complete dark mode support across entire application interface
 
+### HTTP Headers Detection Enhancement (Updated: 2025-01-30)
+- **Issue**: Authorization headers and server headers in HTTP requests were not being detected
+- **Example**: Headers like "Authorization": "Bearer token" and "X-Server-Name": "server-name" were missed
+- **Solution**: Added comprehensive HTTP header patterns for credential and server detection
+- **Implementation**: Enhanced jsonCredentialPatterns with Authorization, Bearer, Basic, X-Auth-Token, X-API-Key patterns
+- **Server Headers**: Added X-Server-Name, X-Hostname, Host, Server header detection to jsonServerPatterns
+- **Result**: HTTP request headers now properly sanitized while preserving JSON structure
+
+### In-Place Scrub Button Feature (Updated: 2025-01-30)
+- **Feature**: Added "Scrub" button next to Paste button for in-place text sanitization
+- **Functionality**: Processes text already in input box and replaces it with sanitized version
+- **UI**: Button disabled when input is empty, includes Sparkles icon and blue theming
+- **Integration**: Uses same sanitization engine as main Scrub Text button
+- **User Experience**: Shows toast notifications for success/failure, updates all stats and mappings
+
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
 - **Node Environment**: Different configurations for development/production

@@ -45,12 +45,27 @@ export class TextSanitizer {
   // Special JSON patterns that preserve keys and only replace values
   private jsonCredentialPatterns = [
     /"(username|password|user|session_token|token|api_key|auth_token|access_token|pass|pwd|secret)"\s*:\s*"([^"]+)"/g,
+    // HTTP Authorization headers - Bearer tokens
+    /"(Authorization)"\s*:\s*"Bearer\s+([^"]+)"/g,
+    // HTTP Authorization headers - Basic auth
+    /"(Authorization)"\s*:\s*"Basic\s+([^"]+)"/g,
+    // HTTP Authorization headers - generic
+    /"(Authorization)"\s*:\s*"([^"]+)"/g,
+    // Other auth-related headers
+    /"(X-Auth-Token|X-API-Key|X-Access-Token|Authentication)"\s*:\s*"([^"]+)"/g,
+    // Handle multiline JSON/object formats with flexible whitespace
+    /"(Authorization)"\s*:\s*"Bearer\s+([^"]+)"/gm,
+    /"(Authorization)"\s*:\s*"Basic\s+([^"]+)"/gm,
   ];
 
   // YAML patterns - removed as they cause conflicts with basic patterns
 
   private jsonServerPatterns = [
     /"(server|backup_server|hostname|host|server_name)"\s*:\s*"([^"]+)"/g,
+    // HTTP Server-related headers
+    /"(X-Server-Name|X-Hostname|X-Host|Host|Server|X-Forwarded-Host)"\s*:\s*"([^"]+)"/g,
+    // Handle multiline JSON/object formats with flexible whitespace
+    /"(X-Server-Name|X-Hostname|X-Host|Host|Server|X-Forwarded-Host)"\s*:\s*"([^"]+)"/gm,
   ];
 
   private serverPatterns = [
@@ -230,15 +245,33 @@ export class TextSanitizer {
         // For JSON patterns, we want to replace only the value part
         const key = match[1];
         const value = match[2];
-        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
         
-        items.push({
-          value: '"' + value + '"', // Only replace the quoted value
-          type: 'credential',
-          startIndex: valueStartIndex,
-          endIndex: valueStartIndex + value.length + 2, // +2 for quotes
-          context: key // Store the JSON key for context
-        });
+        // Special handling for Authorization Bearer tokens
+        if (key === 'Authorization' && value.startsWith('Bearer ')) {
+          // Find the actual token part after "Bearer "
+          const tokenPart = value.substring(7); // Remove "Bearer " prefix
+          const bearerStartIndex = match.index + match[0].indexOf('"Bearer ');
+          const tokenStartIndex = bearerStartIndex + 8; // Position after "Bearer "
+          
+          items.push({
+            value: tokenPart, // Only replace the token part
+            type: 'credential',
+            startIndex: tokenStartIndex,
+            endIndex: tokenStartIndex + tokenPart.length,
+            context: key + '_token' // Store the JSON key for context
+          });
+        } else {
+          // Regular credential value replacement
+          const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
+          
+          items.push({
+            value: '"' + value + '"', // Only replace the quoted value
+            type: 'credential',
+            startIndex: valueStartIndex,
+            endIndex: valueStartIndex + value.length + 2, // +2 for quotes
+            context: key // Store the JSON key for context
+          });
+        }
       }
     }
 
