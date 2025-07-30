@@ -263,11 +263,10 @@ export default function Home() {
                   Paste
                 </Button>
                 <Button 
-                  variant="ghost" 
-                  size="sm" 
                   onClick={handleInPlaceScrub}
                   disabled={!inputText.trim()}
-                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20"
+                  size="sm"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg text-white"
                 >
                   <Sparkles className="w-4 h-4 mr-1" />
                   Scrub
