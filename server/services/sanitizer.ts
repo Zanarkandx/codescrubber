@@ -44,12 +44,13 @@ export class TextSanitizer {
 
   // Special JSON patterns that preserve keys and only replace values
   private jsonCredentialPatterns = [
+    // Standard credential fields (excluding Authorization to avoid conflicts)
     /"(username|password|user|session_token|token|api_key|auth_token|access_token|pass|pwd|secret)"\s*:\s*"([^"]+)"/g,
     // HTTP Authorization headers - Bearer tokens (only capture the token part after "Bearer ")
     /"(Authorization)"\s*:\s*"Bearer\s+([A-Za-z0-9_-]+)"/g,
     // HTTP Authorization headers - Basic auth (only capture the token part after "Basic ")
     /"(Authorization)"\s*:\s*"Basic\s+([A-Za-z0-9+/=]+)"/g,
-    // Other auth-related headers
+    // Other auth-related headers (excluding Authorization)
     /"(X-Auth-Token|X-API-Key|X-Access-Token|Authentication)"\s*:\s*"([^"]+)"/g,
   ];
 
@@ -201,15 +202,44 @@ export class TextSanitizer {
       while ((match = pattern.exec(text)) !== null) {
         const key = match[1];
         const value = match[2];
+        const fullMatchStart = match.index;
+        const fullMatchEnd = match.index + match[0].length;
         
         // For JSON credential patterns, replace only the value part while preserving the key
-        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"') + 1; // +1 to skip opening quote
+        let valueStartIndex, valueEndIndex;
+        
+        if (key === 'Authorization') {
+          // For Authorization headers, find the token after "Bearer " or "Basic " within the match
+          const fullMatchText = match[0]; 
+          const bearerStart = fullMatchText.indexOf('Bearer ');
+          const basicStart = fullMatchText.indexOf('Basic ');
+          
+          if (bearerStart !== -1) {
+            const tokenStart = bearerStart + 7; // After "Bearer "
+            valueStartIndex = match.index + tokenStart;
+            valueEndIndex = valueStartIndex + value.length;
+          } else if (basicStart !== -1) {
+            const tokenStart = basicStart + 6; // After "Basic "
+            valueStartIndex = match.index + tokenStart;
+            valueEndIndex = valueStartIndex + value.length;
+          } else {
+            // Fallback to finding the value directly
+            const valuePos = fullMatchText.lastIndexOf(value);
+            valueStartIndex = match.index + valuePos;
+            valueEndIndex = valueStartIndex + value.length;
+          }
+        } else {
+          // For regular JSON values, find the quoted value position
+          const valueIndex = match[0].indexOf('"' + value + '"') + 1; // +1 to skip opening quote
+          valueStartIndex = match.index + valueIndex;
+          valueEndIndex = valueStartIndex + value.length;
+        }
         
         items.push({
           value: value, // Only replace the value content (without quotes)
           type: 'credential',
           startIndex: valueStartIndex,
-          endIndex: valueStartIndex + value.length,
+          endIndex: valueEndIndex,
           context: key
         });
       }

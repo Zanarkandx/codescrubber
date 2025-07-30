@@ -158,6 +158,16 @@ Preferred communication style: Simple, everyday language.
 - **Integration**: Uses same sanitization engine as main Scrub Text button
 - **User Experience**: Shows toast notifications for success/failure, updates all stats and mappings
 
+### JSON Key Preservation Fix (Updated: 2025-01-30)
+- **Issue**: JSON keys like "Authorization" were being incorrectly replaced instead of preserving key names while replacing only values
+- **Root Cause**: Pattern processing order and position calculation errors caused JSON structure corruption
+- **Solution**: 
+  - Reordered pattern processing to handle JSON patterns first before regular patterns
+  - Fixed position calculation for Authorization headers to correctly locate Bearer/Basic tokens
+  - Enhanced overlap detection to prevent multiple patterns from conflicting
+- **Result**: JSON structure integrity maintained - "Authorization": "Bearer token123" becomes "Authorization": "Bearer user1"
+- **Testing**: Confirmed with HTTP headers, Bearer tokens, Basic auth, and complex nested JSON structures
+
 ### Environment Configuration
 - **Database URL**: Required environment variable for PostgreSQL connection
 - **Node Environment**: Different configurations for development/production
