@@ -129,8 +129,7 @@ export default function Home() {
       const result = await sanitizeText({ text: inputText, options });
       const endTime = Date.now();
 
-      // Replace the input text with sanitized output
-      setInputText(result.sanitizedText);
+      // Keep input text unchanged, only update output
       setOutputText(result.sanitizedText);
       setStats(result.stats);
       setMappings(result.mappings);
