@@ -114,6 +114,41 @@ export default function Home() {
     setProcessingTime(0);
   };
 
+  const handleInPlaceScrub = async () => {
+    if (!inputText.trim()) {
+      toast({
+        title: "No text to scrub",
+        description: "Please enter some text first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const startTime = Date.now();
+      const result = await sanitizeText({ text: inputText, options });
+      const endTime = Date.now();
+
+      // Replace the input text with sanitized output
+      setInputText(result.sanitizedText);
+      setOutputText(result.sanitizedText);
+      setStats(result.stats);
+      setMappings(result.mappings);
+      setProcessingTime(endTime - startTime);
+
+      toast({
+        title: "Text scrubbed in place",
+        description: `Sanitized ${result.stats.totalReplacements} items`,
+      });
+    } catch (error) {
+      toast({
+        title: "Scrubbing failed",
+        description: "Failed to sanitize text",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-slate-800/30 dark:to-slate-900/20">
       {/* Background Pattern */}
@@ -227,6 +262,16 @@ export default function Home() {
                 <Button variant="ghost" size="sm" onClick={handlePaste}>
                   <Clipboard className="w-4 h-4 mr-1" />
                   Paste
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleInPlaceScrub}
+                  disabled={!inputText.trim()}
+                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20"
+                >
+                  <Sparkles className="w-4 h-4 mr-1" />
+                  Scrub
                 </Button>
               </div>
             </div>
