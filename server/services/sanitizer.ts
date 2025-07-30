@@ -240,7 +240,7 @@ export class TextSanitizer {
           type: 'credential',
           startIndex: valueStartIndex,
           endIndex: valueEndIndex,
-          context: key
+          context: key === 'Authorization' ? 'auth_token' : key
         });
       }
     }
@@ -490,6 +490,11 @@ export class TextSanitizer {
     // Handle different formats for credentials, names, and servers
     if (item.type === 'credential' || item.type === 'name' || item.type === 'server') {
       const originalValue = item.value;
+      
+      // Special handling for Authorization Bearer/Basic tokens - always redact first
+      if (item.context === 'auth_token' || item.context === 'Authorization') {
+        return '***REDACTED***';
+      }
       
       // For credentials, check if this should be redacted
       const shouldRedact = item.type === 'credential' && (
