@@ -207,63 +207,62 @@ export default function Home() {
         </div>
 
         {/* Main Processing Area */}
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Input Section */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Input Text</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Input Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Input Text</h2>
                 {inputText && showInputPreview && (
                   <span className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full">
                     Syntax Highlighted
                   </span>
-                  )}
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button variant="ghost" size="sm" onClick={handleClear}>
-                    <Trash2 className="w-4 h-4 mr-1" />
-                    Clear
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={handlePaste}>
-                    <Clipboard className="w-4 h-4 mr-1" />
-                    Paste
-                  </Button>
-                </div>
-              </div>
-
-              <div className="relative">
-                {!showInputPreview ? (
-                  <Textarea
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Paste your text, code, configuration files, or any content that may contain sensitive information here..."
-                    className="h-96 max-h-96 font-mono text-sm resize-none overflow-y-auto"
-                  />
-                ) : (
-                  <div className="h-96 max-h-96 border border-slate-200 dark:border-slate-700 rounded-md p-3 bg-white dark:bg-slate-900 overflow-y-auto">
-                    <SyntaxHighlighter 
-                      text={inputText || "No input text to display"} 
-                      type="input"
-                      className="text-slate-600 dark:text-slate-400"
-                    />
-                  </div>
                 )}
-                <div className="absolute bottom-3 right-3 flex items-center space-x-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowInputPreview(!showInputPreview)}
-                    className="text-xs bg-white/80 dark:bg-slate-800/80 hover:bg-white/90 dark:hover:bg-slate-700/90"
-                  >
-                    {showInputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
-                    {showInputPreview ? "Edit" : "Preview"}
-                  </Button>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-800/80 px-2 py-1 rounded">
-                    {inputText.length} characters
-                  </span>
-                </div>
               </div>
+              <div className="flex items-center space-x-2">
+                <Button variant="ghost" size="sm" onClick={handleClear}>
+                  <Trash2 className="w-4 h-4 mr-1" />
+                  Clear
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handlePaste}>
+                  <Clipboard className="w-4 h-4 mr-1" />
+                  Paste
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative">
+              {!showInputPreview ? (
+                <Textarea
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Paste your text, code, configuration files, or any content that may contain sensitive information here..."
+                  className="h-96 max-h-96 font-mono text-sm resize-none overflow-y-auto"
+                />
+              ) : (
+                <div className="h-96 max-h-96 border border-slate-200 dark:border-slate-700 rounded-md p-3 bg-white dark:bg-slate-900 overflow-y-auto">
+                  <SyntaxHighlighter 
+                    text={inputText || "No input text to display"} 
+                    type="input"
+                    className="text-slate-600 dark:text-slate-400"
+                  />
+                </div>
+              )}
+              <div className="absolute bottom-3 right-3 flex items-center space-x-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowInputPreview(!showInputPreview)}
+                  className="text-xs bg-white/80 dark:bg-slate-800/80 hover:bg-white/90 dark:hover:bg-slate-700/90"
+                >
+                  {showInputPreview ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
+                  {showInputPreview ? "Edit" : "Preview"}
+                </Button>
+                <span className="text-xs text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-800/80 px-2 py-1 rounded">
+                  {inputText.length} characters
+                </span>
+              </div>
+            </div>
 
             {/* Detection Options */}
             <Card className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm border-slate-200/50 dark:border-slate-700/50 shadow-lg">
@@ -347,13 +346,22 @@ export default function Home() {
                 </div>
               </CardContent>
             </Card>
+
+            <Button 
+              onClick={handleSanitize} 
+              disabled={sanitizeMutation.isPending}
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              {sanitizeMutation.isPending ? "Processing..." : "Scrub Text"}
+            </Button>
           </div>
 
-            {/* Output Section */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Sanitized Output</h2>
+          {/* Output Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Sanitized Output</h2>
                 {outputText && showOutputPreview && (
                   <span className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-1 rounded-full">
                     Syntax Highlighted
@@ -470,20 +478,6 @@ export default function Home() {
                 </CardContent>
               </Card>
             )}
-            </div>
-          </div>
-
-          {/* Centered Action Button */}
-          <div className="flex justify-center items-center">
-            <Button 
-              onClick={handleSanitize} 
-              disabled={sanitizeMutation.isPending}
-              size="lg"
-              className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg text-base font-semibold"
-            >
-              <Sparkles className="w-5 h-5 mr-3" />
-              {sanitizeMutation.isPending ? "Processing..." : "Scrub Text"}
-            </Button>
           </div>
         </div>
 
