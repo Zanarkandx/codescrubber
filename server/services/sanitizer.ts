@@ -32,12 +32,12 @@ export class TextSanitizer {
     /^(\w*(?:password|key|token|secret|username|pass)\w*)\s*=\s*"([^"]+)"/gm,
     // Multi-line private keys
     /PRIVATE_KEY\s*=\s*'''[\s\S]*?'''/g,
-    // JWT tokens and other long tokens
-    /\b(ey[A-Za-z0-9_-]+\.{1,2}[A-Za-z0-9_-]*\.?[A-Za-z0-9_-]*)\b/g,
-    // Common password patterns in text
-    /password[:\s=]+([A-Za-z0-9!@#$%^&*()_+-=]+)/gi,
-    // Common username patterns in text (updated to ensure proper redaction)
-    /username[:\s]+([A-Za-z0-9+/=_-]+)/gi,
+    // JWT tokens and other long tokens (but exclude JSON context)
+    /(?<!")(?:\b)(ey[A-Za-z0-9_-]+\.{1,2}[A-Za-z0-9_-]*\.?[A-Za-z0-9_-]*)(?!")(?:\b)/g,
+    // Common password patterns in text (non-JSON)
+    /(?<!["':]\s*)password[:\s=]+([A-Za-z0-9!@#$%^&*()_+-=]+)(?!["\s]*[,}])/gi,
+    // Common username patterns in text (non-JSON)
+    /(?<!["':]\s*)username[:\s]+([A-Za-z0-9+/=_-]+)(?!["\s]*[,}])/gi,
     // Shell variable assignments for credentials
     /^([A-Z_]*(?:PASSWORD|KEY|TOKEN|SECRET|USER|PASS)[A-Z_]*)\s*=\s*"([^"]+)"/gm,
   ];
@@ -45,17 +45,12 @@ export class TextSanitizer {
   // Special JSON patterns that preserve keys and only replace values
   private jsonCredentialPatterns = [
     /"(username|password|user|session_token|token|api_key|auth_token|access_token|pass|pwd|secret)"\s*:\s*"([^"]+)"/g,
-    // HTTP Authorization headers - Bearer tokens
-    /"(Authorization)"\s*:\s*"Bearer\s+([^"]+)"/g,
-    // HTTP Authorization headers - Basic auth
-    /"(Authorization)"\s*:\s*"Basic\s+([^"]+)"/g,
-    // HTTP Authorization headers - generic
-    /"(Authorization)"\s*:\s*"([^"]+)"/g,
+    // HTTP Authorization headers - Bearer tokens (only capture the token part after "Bearer ")
+    /"(Authorization)"\s*:\s*"Bearer\s+([A-Za-z0-9_-]+)"/g,
+    // HTTP Authorization headers - Basic auth (only capture the token part after "Basic ")
+    /"(Authorization)"\s*:\s*"Basic\s+([A-Za-z0-9+/=]+)"/g,
     // Other auth-related headers
     /"(X-Auth-Token|X-API-Key|X-Access-Token|Authentication)"\s*:\s*"([^"]+)"/g,
-    // Handle multiline JSON/object formats with flexible whitespace
-    /"(Authorization)"\s*:\s*"Bearer\s+([^"]+)"/gm,
-    /"(Authorization)"\s*:\s*"Basic\s+([^"]+)"/gm,
   ];
 
   // YAML patterns - removed as they cause conflicts with basic patterns
@@ -200,33 +195,66 @@ export class TextSanitizer {
   private detectCredentials(text: string): DetectedItem[] {
     const items: DetectedItem[] = [];
     
-    // Handle YAML username fields FIRST with special processing to ensure redaction
+    // FIRST: Handle JSON credential patterns - preserve keys, replace only values
+    for (const pattern of this.jsonCredentialPatterns) {
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        const key = match[1];
+        const value = match[2];
+        
+        // For JSON credential patterns, replace only the value part while preserving the key
+        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"') + 1; // +1 to skip opening quote
+        
+        items.push({
+          value: value, // Only replace the value content (without quotes)
+          type: 'credential',
+          startIndex: valueStartIndex,
+          endIndex: valueStartIndex + value.length,
+          context: key
+        });
+      }
+    }
+    
+    // SECOND: Handle YAML username fields with special processing to ensure redaction
     const yamlUsernamePattern = /^(\s*)(username):\s*([A-Za-z0-9+/=!@#$%^&*()_+-]+)$/gm;
     let yamlUsernameMatch;
     while ((yamlUsernameMatch = yamlUsernamePattern.exec(text)) !== null) {
-      items.push({
-        value: yamlUsernameMatch[0], // Full match for replacement
-        type: 'credential',
-        startIndex: yamlUsernameMatch.index,
-        endIndex: yamlUsernameMatch.index + yamlUsernameMatch[0].length,
-        context: 'force_redact_username' // Special context to force redaction
-      });
+      const startIdx = yamlUsernameMatch.index;
+      const endIdx = yamlUsernameMatch.index + yamlUsernameMatch[0].length;
+      
+      // Check if this overlaps with existing JSON detections
+      const overlaps = items.some(item => 
+        (startIdx >= item.startIndex && startIdx < item.endIndex) ||
+        (endIdx > item.startIndex && endIdx <= item.endIndex) ||
+        (startIdx <= item.startIndex && endIdx >= item.endIndex)
+      );
+      
+      if (!overlaps) {
+        items.push({
+          value: yamlUsernameMatch[0], // Full match for replacement
+          type: 'credential',
+          startIndex: startIdx,
+          endIndex: endIdx,
+          context: 'force_redact_username' // Special context to force redaction
+        });
+      }
     }
     
-    // Handle regular credential patterns (excluding overlapping matches)
+    // THIRD: Handle regular credential patterns (excluding overlapping matches)
     for (const pattern of this.credentialPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
         const startIdx = match.index;
         const endIdx = match.index + match[0].length;
         
-        // Check if this overlaps with existing YAML username detection
+        // Check if this overlaps with existing detections (JSON or YAML patterns)
         const overlaps = items.some(item => 
           (startIdx >= item.startIndex && startIdx < item.endIndex) ||
           (endIdx > item.startIndex && endIdx <= item.endIndex) ||
           (startIdx <= item.startIndex && endIdx >= item.endIndex)
         );
         
+        // Skip if overlaps with existing detections
         if (!overlaps) {
           items.push({
             value: match[0], // Always use full match for replacement
@@ -238,45 +266,6 @@ export class TextSanitizer {
       }
     }
     
-    // Handle JSON credential patterns - preserve keys, replace only values
-    for (const pattern of this.jsonCredentialPatterns) {
-      let match;
-      while ((match = pattern.exec(text)) !== null) {
-        // For JSON patterns, we want to replace only the value part
-        const key = match[1];
-        const value = match[2];
-        
-        // Special handling for Authorization Bearer tokens
-        if (key === 'Authorization' && value.startsWith('Bearer ')) {
-          // Find the actual token part after "Bearer "
-          const tokenPart = value.substring(7); // Remove "Bearer " prefix
-          const bearerStartIndex = match.index + match[0].indexOf('"Bearer ');
-          const tokenStartIndex = bearerStartIndex + 8; // Position after "Bearer "
-          
-          items.push({
-            value: tokenPart, // Only replace the token part
-            type: 'credential',
-            startIndex: tokenStartIndex,
-            endIndex: tokenStartIndex + tokenPart.length,
-            context: key + '_token' // Store the JSON key for context
-          });
-        } else {
-          // Regular credential value replacement
-          const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
-          
-          items.push({
-            value: '"' + value + '"', // Only replace the quoted value
-            type: 'credential',
-            startIndex: valueStartIndex,
-            endIndex: valueStartIndex + value.length + 2, // +2 for quotes
-            context: key // Store the JSON key for context
-          });
-        }
-      }
-    }
-
-    // YAML credential patterns removed - using basic patterns instead
-    
     return items;
   }
 
@@ -287,16 +276,17 @@ export class TextSanitizer {
     for (const pattern of this.jsonServerPatterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        // For JSON patterns, we want to replace only the value part
+        // For JSON patterns, we want to replace only the value part while preserving the key
         const key = match[1];
         const value = match[2];
-        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"');
+        const valueStartIndex = match.index + match[0].indexOf('"' + value + '"') + 1; // +1 to skip opening quote
         
         items.push({
-          value: '"' + value + '"', // Only replace the quoted value
+          value: value, // Only replace the value content (without quotes)
           type: 'server',
           startIndex: valueStartIndex,
-          endIndex: valueStartIndex + value.length + 2 // +2 for quotes
+          endIndex: valueStartIndex + value.length,
+          context: key // Store the JSON key for context
         });
       }
     }
