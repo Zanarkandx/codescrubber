@@ -1,6 +1,25 @@
-node_modules
-dist
+# Ignore local environment variables
+.env
+*.env
+
+# Ignore dependencies (if using Docker or package-lock already)
+node_modules/
+
+# Ignore build artifacts
+dist/
+build/
+
+# Ignore system/editor files
 .DS_Store
-server/public
-vite.config.ts.*
-*.tar.gz
+.idea/
+.vscode/
+
+# Ignore uploaded or generated assets
+attached_assets/
+
+# Ignore logs
+*.log
+npm-debug.log*
+
+# Ignore OS junk
+Thumbs.db
