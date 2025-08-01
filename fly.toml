@@ -1,9 +1,9 @@
-# fly.toml app configuration file generated for scrub-billowing-feather-2920 on 2025-08-01T14:48:56Z
+# fly.toml app configuration file generated for codescrubber on 2025-08-01T20:26:20Z
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
 
-app = 'scrub-billowing-feather-2920'
+app = 'codescrubber'
 primary_region = 'fra'
 
 [build]
@@ -20,3 +20,4 @@ primary_region = 'fra'
   memory = '1gb'
   cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 1024
